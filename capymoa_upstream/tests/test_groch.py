@@ -140,3 +140,38 @@ def test_groch_invalid_options():
 
     with pytest.raises(ValueError, match="priority_of_recurring_classifiers"):
         GroCH(schema=schema, priority_of_recurring_classifiers="Random")  # type: ignore[arg-type]
+
+
+def test_groch_untouched_defaults_and_java_copy():
+    """Out-of-the-box GroCH (pooled Mahalanobis fallback without -o) trains and copies cleanly."""
+    stream = ElectricityTiny()
+    learner = GroCH(schema=stream.get_schema())
+    results = prequential_evaluation(
+        stream=stream,
+        learner=learner,
+        max_instances=1000,
+    )
+    assert results.cumulative.accuracy() > 50.0
+    copied_moa = learner.moa_learner.copy()
+    assert copied_moa is not None
+
+
+def test_groch_warning_less_detector_and_chunked_buffer():
+    """Warning-less MOA detectors (ADWINChangeDetector) and max_topology_buffer (-X) work cleanly."""
+    stream = ElectricityTiny()
+    learner = GroCH(
+        schema=stream.get_schema(),
+        base_learner="trees.HoeffdingTree",
+        drift_detection_method="ADWINChangeDetector -a 0.002",
+        distance_metric="Mahalanobis",
+        number_of_matrices="n Matrices",
+        max_topology_buffer=250,
+    )
+    results = prequential_evaluation(
+        stream=stream,
+        learner=learner,
+        max_instances=1000,
+    )
+    assert results.cumulative.accuracy() > 50.0
+    copied_moa = learner.moa_learner.copy()
+    assert copied_moa is not None

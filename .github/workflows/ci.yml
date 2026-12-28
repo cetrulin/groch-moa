@@ -35,6 +35,25 @@ jobs:
           chmod +x scripts/build_moa_jar.sh
           ./scripts/build_moa_jar.sh ./moa_with_groch.jar python3
 
+      - name: Run Java JUnit test suites
+        run: |
+          mkdir -p /tmp/groch_junit_lib /tmp/groch_test_classes
+          curl -fsSL https://repo1.maven.org/maven2/junit/junit/4.13.2/junit-4.13.2.jar -o /tmp/groch_junit_lib/junit.jar
+          curl -fsSL https://repo1.maven.org/maven2/org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3.jar -o /tmp/groch_junit_lib/hamcrest.jar
+          JUNIT_CP="./moa_with_groch.jar:/tmp/groch_junit_lib/junit.jar:/tmp/groch_junit_lib/hamcrest.jar"
+          javac -encoding UTF-8 -cp "${JUNIT_CP}" -d /tmp/groch_test_classes \
+            test/moa/clusterers/gng/GNGTest.java \
+            test/moa/classifiers/meta/GroCHTest.java \
+            test/moa/classifiers/meta/MahalanobisDistanceSingleMatrixTest.java \
+            test/moa/classifiers/meta/PerGroupMahalanobisDistanceTest.java
+          for suite in \
+            moa.clusterers.gng.GNGTest \
+            moa.classifiers.meta.GroCHTest \
+            moa.classifiers.meta.MahalanobisDistanceSingleMatrixTest \
+            moa.classifiers.meta.PerGroupMahalanobisDistanceTest; do
+            java -ea -cp "/tmp/groch_test_classes:${JUNIT_CP}" org.junit.runner.JUnitCore "${suite}"
+          done
+
       - name: Run CapyMOA pytest suite
         env:
           CAPYMOA_MOA_JAR: ${{ github.workspace }}/moa_with_groch.jar

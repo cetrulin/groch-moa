@@ -116,6 +116,7 @@ class GroCH(MOAClassifier):
         update_group_topologies: bool = False,
         disable_topology_learner: bool = False,
         train_online_flag: bool = False,
+        max_topology_buffer: int = 2000,
         multi_pass_topology_training: bool = False,
         multi_cluster: bool = False,
         insert_examples_only: bool = False,
@@ -194,6 +195,9 @@ class GroCH(MOAClassifier):
         :param disable_topology_learner: Disable topology learner (``-q``).
         :param train_online_flag: Train topology online rather than only on
             drift (``-H``).
+        :param max_topology_buffer: Maximum buffered instances before chunk
+            flushing into the topology learner when ``train_online_flag`` is
+            False (``-X``, ``0`` flushes only on drift).
         :param multi_pass_topology_training: Enable multi-pass topology
             training (``-y``).
         :param multi_cluster: Consider all groups within ``dist_threshold``
@@ -275,6 +279,7 @@ class GroCH(MOAClassifier):
             parts.append(f"-z {min_window_size}")
             parts.append(f"-W {window_resize_policy}")
             parts.append(f"-i {warning_window_size_threshold}")
+            parts.append(f"-X {max_topology_buffer}")
             parts.append(f"-C {beta}")
             parts.append(f"-h {events_log_file_level}")
             parts.append(f"-V {console_log_level}")

@@ -55,7 +55,7 @@ JAVA_FILES=(
 )
 
 echo "[build_moa_jar] Compiling ${#JAVA_FILES[@]} Java files against ${BASE_MOA_JAR}..."
-javac -encoding ISO-8859-1 \
+javac -encoding UTF-8 \
   -cp "${BASE_MOA_JAR}" \
   -d "${BUILD_DIR}" \
   "${JAVA_FILES[@]}"
@@ -63,6 +63,10 @@ javac -encoding ISO-8859-1 \
 echo "[build_moa_jar] Packaging ${OUT_JAR}..."
 cp "${BASE_MOA_JAR}" "${OUT_JAR}"
 jar uf "${OUT_JAR}" -C "${BUILD_DIR}" .
+
+echo "[build_moa_jar] Updating moa.classes discovery index..."
+java -cp "${OUT_JAR}" moa.core.AutoClassDiscovery "${BUILD_DIR}/moa.classes"
+jar uf "${OUT_JAR}" -C "${BUILD_DIR}" moa.classes
 
 # Remove stale JAR index so the JVM classloader discovers newly added packages.
 if command -v zip >/dev/null 2>&1; then
