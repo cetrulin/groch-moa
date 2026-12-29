@@ -126,6 +126,11 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
     public FlagOption classAsAttributeOption = new FlagOption(
             "classAsFeature", 'C', "Include the class attribute as a feature in GNG topology training.");
 
+    /**
+     * Weka base classifier trained on each reduced block. Note that Weka {@code SMO}
+     * normalizes features to {@code [0, 1]} internally by default ({@code -N 0}),
+     * whereas {@code LibSVM} operates on unscaled features unless {@code -Z} is passed.
+     */
     public WEKAClassOption baseLearnerOption = new WEKAClassOption(
             "baseLearner",
             'b',
@@ -243,8 +248,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
                     this.samoaBlockBuffer.add(copied);
                 } else {
                     this.samoaBlockBuffer.add(copied);
-                    if (this.numberInstances % this.blocksSizeOption.getValue() == 0
-                            && this.samoaBlockBuffer.size() == this.blocksSizeOption.getValue()) {
+                    if (this.samoaBlockBuffer.size() >= this.blocksSizeOption.getValue()) {
                         processBlock(inst);
                     }
                 }
@@ -259,7 +263,8 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
     private void processBlock(Instance templateSamoaInstance) throws Exception {
         List<Instance> blockSnapshot = new ArrayList<Instance>(this.samoaBlockBuffer);
         this.isBufferStoring = false;
-        this.S.clear();
+        try {
+            this.S.clear();
 
         // Partition buffered instances by class label while preserving encounter order.
         Map<Integer, List<Instance>> perClassSubsets = new LinkedHashMap<Integer, List<Instance>>();
@@ -372,8 +377,6 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
 
         buildClassifier(combinedPrototypes);
         this.isClassificationEnabled = true;
-        this.samoaBlockBuffer.clear();
-        this.isBufferStoring = true;
 
         updateSupportVectors(combinedPrototypes);
 
@@ -381,6 +384,10 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             System.out.println("IGNGSVM block trained at instance " + this.numberInstances
                     + " (prototypes=" + combinedPrototypes.numInstances()
                     + ", SVs=" + this.SV.size() + ")");
+        }
+        } finally {
+            this.samoaBlockBuffer.clear();
+            this.isBufferStoring = true;
         }
     }
 

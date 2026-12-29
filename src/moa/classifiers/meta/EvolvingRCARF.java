@@ -114,7 +114,7 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
     public IntOption numberOfJobsOption = new IntOption(
             "numberOfJobs",
             'j',
-            "Total number of concurrent jobs used for processing (-1 = as many as possible, 0 or 1 = single-threaded).",
+            "Total number of concurrent jobs (-1 = available processors, 0 or 1 = single-threaded for bit-exact reproducibility).",
             1,
             -1,
             Integer.MAX_VALUE);
@@ -210,7 +210,7 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
     public IntOption maxConceptHistorySizeOption = new IntOption(
             "maxConceptHistorySize",
             'n',
-            "Maximum concepts stored in Concept History under LUFO eviction (0 = unlimited).",
+            "Maximum concepts stored in Concept History under LUFO eviction (0 = unlimited; set > 0 on long streams to bound warning cost).",
             0,
             0,
             Integer.MAX_VALUE);
@@ -598,12 +598,17 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
                         }
                     }
 
-                    int inheritedSize = (this.bkgLearner.windowProperties.rememberWindowSize
-                                    && this.bkgLearner.internalWindowEvaluator != null
-                                    && this.bkgLearner.internalWindowEvaluator.containsIndex(
-                                            this.bkgLearner.indexOriginal))
-                            ? this.bkgLearner.internalWindowEvaluator.getWindowSize(this.bkgLearner.indexOriginal)
-                            : this.bkgLearner.windowProperties.windowDefaultSize;
+                    int inheritedSize = this.bkgLearner.windowProperties.windowDefaultSize;
+                    if (this.bkgLearner.windowProperties.rememberWindowSize
+                            && this.bkgLearner.internalWindowEvaluator != null) {
+                        if (this.bkgLearner.internalWindowEvaluator.containsIndex(this.indexOriginal)) {
+                            inheritedSize = this.bkgLearner.internalWindowEvaluator.getWindowSize(this.indexOriginal);
+                        } else if (this.bkgLearner.internalWindowEvaluator.containsIndex(
+                                this.bkgLearner.indexOriginal)) {
+                            inheritedSize = this.bkgLearner.internalWindowEvaluator.getWindowSize(
+                                    this.bkgLearner.indexOriginal);
+                        }
+                    }
                     this.bkgLearner.windowProperties.setSize(inheritedSize);
                     this.windowProperties = this.bkgLearner.windowProperties;
                     this.internalWindowEvaluator = null;
