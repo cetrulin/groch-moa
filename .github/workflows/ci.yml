@@ -43,14 +43,18 @@ jobs:
           JUNIT_CP="./moa_with_groch.jar:/tmp/groch_junit_lib/junit.jar:/tmp/groch_junit_lib/hamcrest.jar"
           javac -encoding UTF-8 -cp "${JUNIT_CP}" -d /tmp/groch_test_classes \
             test/moa/clusterers/gng/GNGTest.java \
+            test/moa/classifiers/igngsvm/IGNGSVMTest.java \
             test/moa/classifiers/meta/GroCHTest.java \
             test/moa/classifiers/meta/MahalanobisDistanceSingleMatrixTest.java \
-            test/moa/classifiers/meta/PerGroupMahalanobisDistanceTest.java
+            test/moa/classifiers/meta/PerGroupMahalanobisDistanceTest.java \
+            test/moa/classifiers/meta/RCARFTest.java
           for suite in \
             moa.clusterers.gng.GNGTest \
+            moa.classifiers.igngsvm.IGNGSVMTest \
             moa.classifiers.meta.GroCHTest \
             moa.classifiers.meta.MahalanobisDistanceSingleMatrixTest \
-            moa.classifiers.meta.PerGroupMahalanobisDistanceTest; do
+            moa.classifiers.meta.PerGroupMahalanobisDistanceTest \
+            moa.classifiers.meta.RCARFTest; do
             java -ea -cp "/tmp/groch_test_classes:${JUNIT_CP}" org.junit.runner.JUnitCore "${suite}"
           done
 

@@ -3,10 +3,10 @@
 [![CI](https://github.com/cetrulin/groch-moa/actions/workflows/ci.yml/badge.svg)](https://github.com/cetrulin/groch-moa/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
-MOA 2024.07 and CapyMOA implementation of **GroCH** (Growing Concept History), along with **GNG** (`moa.clusterers.gng`), **ADDM** (dual-ADWIN drift/warning detector), **iGNGSVM**, and **RCARF**.
+MOA 2024.07 and CapyMOA implementation of **GroCH** (Growing Concept History), along with **GNG** (`moa.clusterers.gng`), **ADDM** (dual-ADWIN drift/warning detector), **iGNGSVM** (`moa.classifiers.igngsvm.IGNGSVM`), and **RCARF** (`moa.classifiers.meta.RCARF`, `EvolvingRCARF`, and `AdaptiveRandomForestNoBagging`).
 
-- Original iGNGSVM paper ([Neurocomputing, 2017](https://www.sciencedirect.com/science/article/pii/S0925231217309852)): [Data-Streams-Online-Classification-WEKA-MOA-Algorithms](https://github.com/cetrulin/Data-Streams-Online-Classification-WEKA-MOA-Algorithms).
-- Additional RCARF variants from the PhD thesis *Adaptive Algorithms For Classification On High-Frequency Data Streams: Application To Finance*: [RCARF](https://github.com/cetrulin/RCARF).
+- Legacy MOA 2012 iGNGSVM and OISVM sources ([Neurocomputing, 2017](https://www.sciencedirect.com/science/article/pii/S0925231217309852)): [Data-Streams-Online-Classification-WEKA-MOA-Algorithms](https://github.com/cetrulin/Data-Streams-Online-Classification-WEKA-MOA-Algorithms).
+- Standalone RCARF repository from the PhD thesis *Adaptive Algorithms For Classification On High-Frequency Data Streams: Application To Finance*: [RCARF](https://github.com/cetrulin/RCARF).
 
 ## How GroCH Works
 
@@ -84,11 +84,13 @@ MOA_JAR="$(pwd)/moa_with_groch.jar" ARFF="/path/to/data.arff" \
   sbatch experiments/submit_slurm_groch.sbatch --distance Mahalanobis
 ```
 
-To launch the MOA GUI with GroCH compiled into the fat JAR:
+To launch the MOA GUI with GroCH, RCARF, EvolvingRCARF, and iGNGSVM compiled into the fat JAR:
 
 ```bash
 java -Xmx2g -cp ./moa_with_groch.jar moa.gui.GUI
 ```
+
+You can also invoke `meta.RCARF`, `meta.EvolvingRCARF`, `meta.AdaptiveRandomForestNoBagging`, and `igngsvm.IGNGSVM` from `moa.DoTask` using the same JAR (`IGNGSVM` defaults to Weka `SMO` with an `RBFKernel`, and also extracts Support Vectors from `LibSVM` when `libsvm.jar` is on the classpath).
 
 Full parameter descriptions are in Appendix A of the thesis and via `learner.cli_help()`. The 2021 MOA 2017.06 `meta.NA` sweep scripts are preserved verbatim on tags `v0.1-moa2017.06` and `v1.0.0-moa2017.06`.
 

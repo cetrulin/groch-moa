@@ -27,7 +27,7 @@ ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 OUT_JAR="${1:-${ROOT_DIR}/moa_with_groch.jar}"
 PYTHON_BIN="${2:-python3}"
 
-BASE_MOA_JAR="$("${PYTHON_BIN}" -c 'import capymoa, pathlib; print(pathlib.Path(capymoa.__file__).parent / "jar" / "moa.jar")')"
+BASE_MOA_JAR="${BASE_MOA_JAR:-$("${PYTHON_BIN}" -c 'import capymoa, pathlib; print(pathlib.Path(capymoa.__file__).parent / "jar" / "moa.jar")')}"
 if [[ ! -f "${BASE_MOA_JAR}" ]]; then
   echo "ERROR: Could not locate CapyMOA's bundled moa.jar at ${BASE_MOA_JAR}" >&2
   exit 1
@@ -39,15 +39,20 @@ trap 'rm -rf "${BUILD_DIR}"' EXIT
 JAVA_SRC_ROOT="${ROOT_DIR}/src"
 JAVA_FILES=(
   "${JAVA_SRC_ROOT}/moa/classifiers/core/driftdetection/ADDM.java"
+  "${JAVA_SRC_ROOT}/moa/classifiers/core/driftdetection/EvolvingADWINChangeDetector.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/core/driftdetection/GroCHChangeDetector.java"
+  "${JAVA_SRC_ROOT}/moa/classifiers/igngsvm/IGNGSVM.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/lazy/neighboursearch/EuclideanDistanceModified.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/lazy/neighboursearch/LinearNNSearchModified.java"
+  "${JAVA_SRC_ROOT}/moa/classifiers/meta/AdaptiveRandomForestNoBagging.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/meta/ConceptDistance.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/meta/DriftEventLogger.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/meta/EuclideanConceptDistance.java"
+  "${JAVA_SRC_ROOT}/moa/classifiers/meta/EvolvingRCARF.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/meta/MahalanobisDistanceSingleMatrix.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/meta/PerGroupMahalanobisDistance.java"
   "${JAVA_SRC_ROOT}/moa/classifiers/meta/GroCH.java"
+  "${JAVA_SRC_ROOT}/moa/classifiers/meta/RCARF.java"
   "${JAVA_SRC_ROOT}/moa/clusterers/gng/GEdge.java"
   "${JAVA_SRC_ROOT}/moa/clusterers/gng/GUnit.java"
   "${JAVA_SRC_ROOT}/moa/clusterers/gng/GNG.java"
