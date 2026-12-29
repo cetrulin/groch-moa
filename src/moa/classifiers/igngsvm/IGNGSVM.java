@@ -67,10 +67,10 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
 
     private static final long serialVersionUID = 1L;
 
-    public IntOption tsOption = new IntOption(
+    public IntOption blocksSizeOption = new IntOption(
             "blocksSize", 't', "Number of instances per training block when blocksMode = 0.", 10100, 2, Integer.MAX_VALUE);
 
-    public IntOption modoTsOption = new IntOption(
+    public IntOption blocksModeOption = new IntOption(
             "blocksMode",
             'T',
             "Block trigger mode (0: fixed block size, non-zero: trigger whenever attribute 0 changes value).",
@@ -104,7 +104,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             0,
             Integer.MAX_VALUE);
 
-    public FloatOption perParadaOption = new FloatOption(
+    public FloatOption stoppingModeOption = new FloatOption(
             "stoppingMode",
             'Q',
             "Target created GNG prototypes as a percentage of each class block (0 uses fixed stoppingCriteria).",
@@ -112,7 +112,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             0.0,
             100.0);
 
-    public IntOption modoHerenciaOption = new IntOption(
+    public IntOption svInheritanceOption = new IntOption(
             "svInheritance",
             'e',
             "Support Vector inheritance mode (0: iGNGSVM1 post-GNG merge, 1: iGNGSVM2 pre-GNG merge, >1: disabled).",
@@ -120,7 +120,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             0,
             2);
 
-    public IntOption smoteNNOption = new IntOption(
+    public IntOption smoteNeighborsOption = new IntOption(
             "smoteNeighbors", 'X', "Number of nearest neighbors in SMOTE (0 disables SMOTE).", 5, 0, Integer.MAX_VALUE);
 
     public FlagOption classAsAttributeOption = new FlagOption(
@@ -133,10 +133,10 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             Classifier.class,
             "weka.classifiers.functions.SMO -C 8.0 -K \"weka.classifiers.functions.supportVector.RBFKernel -G 1.0\"");
 
-    public IntOption m_kNNOption = new IntOption(
+    public IntOption wilsonNeighborsOption = new IntOption(
             "wilsonNeighbors", 'n', "Number of nearest neighbors for Wilson Editing.", 3, 1, Integer.MAX_VALUE);
 
-    public IntOption vecesWilsonOption = new IntOption(
+    public IntOption wilsonIterationsOption = new IntOption(
             "wilsonIterations", 'V', "Number of Wilson Editing passes per block (0 disables Wilson Editing).", 1, 0, Integer.MAX_VALUE);
 
     public IntOption wilsonModeOption = new IntOption(
@@ -233,24 +233,21 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
 
             if (this.isBufferStoring) {
                 Instance copied = inst.copy();
-                this.samoaBlockBuffer.add(copied);
-                if (this.modoTsOption.getValue() != 0 && copied.value(0) != this.firstAttrBoundaryValue) {
-                    this.firstAttrBoundaryValue = copied.value(0);
-                    if (this.samoaBlockBuffer.size() > 1) {
-                        this.trainTS = true;
+                if (this.blocksModeOption.getValue() != 0) {
+                    if (copied.value(0) != this.firstAttrBoundaryValue) {
+                        if (!this.samoaBlockBuffer.isEmpty()) {
+                            processBlock(inst);
+                        }
+                        this.firstAttrBoundaryValue = copied.value(0);
+                    }
+                    this.samoaBlockBuffer.add(copied);
+                } else {
+                    this.samoaBlockBuffer.add(copied);
+                    if (this.numberInstances % this.blocksSizeOption.getValue() == 0
+                            && this.samoaBlockBuffer.size() == this.blocksSizeOption.getValue()) {
+                        processBlock(inst);
                     }
                 }
-            }
-
-            if (this.modoTsOption.getValue() == 0
-                    && this.numberInstances % this.tsOption.getValue() == 0
-                    && this.samoaBlockBuffer.size() == this.tsOption.getValue()) {
-                this.trainTS = true;
-            }
-
-            if (this.trainTS) {
-                this.trainTS = false;
-                processBlock(inst);
             }
         } catch (Exception e) {
             if (this.consoleLogLevelOption.getValue() > 0) {
@@ -277,7 +274,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
         }
 
         // SV inheritance mode 1 (iGNGSVM2): merge previous Support Vectors into per-class subsets before GNG.
-        if (this.modoHerenciaOption.getValue() == 1 && !this.SV.isEmpty()) {
+        if (this.svInheritanceOption.getValue() == 1 && !this.SV.isEmpty()) {
             for (GUnit sv : this.SV) {
                 Instance svSamoa = buildSamoaInstanceFromWeights(templateSamoaInstance, sv.w, sv.getLabel());
                 int cls = sv.getLabel();
@@ -306,7 +303,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
         }
 
         // Balance minority prototype sets with SMOTE when enabled.
-        int smoteK = this.smoteNNOption.getValue();
+        int smoteK = this.smoteNeighborsOption.getValue();
         if (smoteK > 0 && perClassPrototypes.size() > 1) {
             int maxClassCount = 0;
             for (Instances clsSet : perClassPrototypes) {
@@ -332,7 +329,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
 
         // SV inheritance mode 0 (iGNGSVM1): combine current GNG prototypes with previous Support Vectors.
         Instances inheritedSVs = new Instances(this.wekaHeader, 0);
-        if (this.modoHerenciaOption.getValue() == 0 && !this.SV.isEmpty()) {
+        if (this.svInheritanceOption.getValue() == 0 && !this.SV.isEmpty()) {
             for (GUnit sv : this.SV) {
                 weka.core.Instance svInst = buildWekaInstanceFromWeights(sv.w, sv.getLabel());
                 if (this.wilsonModeOption.getValue() == 0) {
@@ -344,8 +341,8 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
         }
 
         // Apply Wilson's Edited Nearest-Neighbor noise filtering.
-        int wilsonPasses = this.vecesWilsonOption.getValue();
-        int wilsonK = this.m_kNNOption.getValue();
+        int wilsonPasses = this.wilsonIterationsOption.getValue();
+        int wilsonK = this.wilsonNeighborsOption.getValue();
         int wilsonMode = this.wilsonModeOption.getValue();
         if (wilsonPasses > 0) {
             for (int pass = 0; pass < wilsonPasses; pass++) {
@@ -399,8 +396,8 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             gng.classAsAttributeOption.setValue(this.classAsAttributeOption.isSet());
 
             int targetCreated;
-            if (this.perParadaOption.getValue() > 0.0) {
-                int percentTarget = (int) ((this.perParadaOption.getValue() * (double) subset.size()) / 100.0);
+            if (this.stoppingModeOption.getValue() > 0.0) {
+                int percentTarget = (int) ((this.stoppingModeOption.getValue() * (double) subset.size()) / 100.0);
                 if (percentTarget >= 1) {
                     targetCreated = percentTarget;
                 } else {
@@ -502,7 +499,12 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             if (!includeClass && a == classIdx) {
                 continue;
             }
-            out.setValue(a, wPos < weights.length ? weights[wPos++] : 0.0);
+            double rawVal = wPos < weights.length ? weights[wPos++] : 0.0;
+            if (out.attribute(a).isNominal()) {
+                int maxIdx = Math.max(0, out.attribute(a).numValues() - 1);
+                rawVal = Math.max(0, Math.min(maxIdx, (int) Math.round(rawVal)));
+            }
+            out.setValue(a, rawVal);
         }
         out.setClassValue(classLabel);
         return out;
@@ -518,7 +520,12 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             if (!includeClass && a == classIdx) {
                 continue;
             }
-            vals[a] = wPos < weights.length ? weights[wPos++] : 0.0;
+            double rawVal = wPos < weights.length ? weights[wPos++] : 0.0;
+            if (this.wekaHeader.attribute(a).isNominal()) {
+                int maxIdx = Math.max(0, this.wekaHeader.attribute(a).numValues() - 1);
+                rawVal = Math.max(0, Math.min(maxIdx, (int) Math.round(rawVal)));
+            }
+            vals[a] = rawVal;
         }
         vals[classIdx] = classLabel;
         DenseInstance inst = new DenseInstance(1.0, vals);

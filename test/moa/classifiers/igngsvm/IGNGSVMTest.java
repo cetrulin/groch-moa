@@ -60,12 +60,12 @@ public class IGNGSVMTest {
             for (int inheritanceMode : new int[] {0, 1}) {
                 for (int wilsonMode : new int[] {0, 1}) {
                     IGNGSVM learner = new IGNGSVM();
-                    learner.tsOption.setValue(150);
+                    learner.blocksSizeOption.setValue(150);
                     learner.lambdaOption.setValue(10);
-                    learner.perParadaOption.setValue(20.0);
-                    learner.modoHerenciaOption.setValue(inheritanceMode);
+                    learner.stoppingModeOption.setValue(20.0);
+                    learner.svInheritanceOption.setValue(inheritanceMode);
                     learner.wilsonModeOption.setValue(wilsonMode);
-                    learner.smoteNNOption.setValue(3);
+                    learner.smoteNeighborsOption.setValue(3);
                     learner.setModelContext(header);
                     learner.prepareForUse();
                     learner.resetLearning();
@@ -114,9 +114,9 @@ public class IGNGSVMTest {
         InstancesHeader header = new InstancesHeader(base[0].dataset());
 
         IGNGSVM learner = new IGNGSVM();
-        learner.tsOption.setValue(20);
+        learner.blocksSizeOption.setValue(20);
         learner.lambdaOption.setValue(5);
-        learner.perParadaOption.setValue(25.0);
+        learner.stoppingModeOption.setValue(25.0);
         learner.setModelContext(header);
         learner.prepareForUse();
         learner.resetLearning();
@@ -155,5 +155,25 @@ public class IGNGSVMTest {
             onlineWeka.trainOnInstance(inst);
         }
         assertEquals(2, onlineWeka.getVotesForInstance(base[0]).length);
+
+        // Attribute-0 boundary mode (-T 1) must train the completed block and keep the boundary instance for the next block.
+        IGNGSVM boundaryLearner = new IGNGSVM();
+        boundaryLearner.blocksModeOption.setValue(1);
+        boundaryLearner.lambdaOption.setValue(5);
+        boundaryLearner.stoppingModeOption.setValue(25.0);
+        boundaryLearner.setModelContext(header);
+        boundaryLearner.prepareForUse();
+        boundaryLearner.resetLearning();
+        for (int i = 0; i < 12; i++) {
+            Instance seg0 = base[i].copy();
+            seg0.setValue(0, 0.0);
+            boundaryLearner.trainOnInstance(seg0);
+        }
+        Instance boundaryCross = base[12].copy();
+        boundaryCross.setValue(0, 1.0);
+        boundaryLearner.trainOnInstance(boundaryCross);
+        assertTrue("Expected boundary change to trigger block training", boundaryLearner.isClassificationEnabled);
+        assertEquals("Boundary-crossing instance must open the next block buffer", 1, boundaryLearner.samoaBlockBuffer.size());
+        assertEquals(1.0, boundaryLearner.samoaBlockBuffer.get(0).value(0), 1e-12);
     }
 }

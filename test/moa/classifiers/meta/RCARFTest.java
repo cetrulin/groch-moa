@@ -156,6 +156,10 @@ public class RCARFTest {
 
         List<String> logLines = Files.readAllLines(logFile.toPath(), StandardCharsets.UTF_8);
         assertTrue("Expected header plus warning/drift events in log", logLines.size() > 2);
+        assertTrue("Expected model telemetry measurements", learner.getModelMeasurements().length >= 4);
+        StringBuilder desc = new StringBuilder();
+        learner.getModelDescription(desc, 0);
+        assertTrue("Expected non-empty RCARF description", desc.toString().contains("RCARF"));
 
         RCARF cloned = (RCARF) learner.copy();
         assertNotNull(cloned);
@@ -170,10 +174,10 @@ public class RCARFTest {
 
         RCARF first = new RCARF();
         RCARF second = new RCARF();
-        first.ensembleSizeOption.setValue(4);
-        first.numberOfJobsOption.setValue(2);
-        first.warningDetectionMethodOption.setValueViaCLIString("ADWINChangeDetector -a 0.02");
-        first.driftDetectionMethodOption.setValueViaCLIString("ADWINChangeDetector -a 0.005");
+        first.ensembleSizeOption.setValue(8);
+        first.numberOfJobsOption.setValue(4);
+        first.warningDetectionMethodOption.setValueViaCLIString("ADWINChangeDetector -a 0.05");
+        first.driftDetectionMethodOption.setValueViaCLIString("ADWINChangeDetector -a 0.02");
 
         second.ensembleSizeOption.setValue(4);
         second.numberOfJobsOption.setValue(1);

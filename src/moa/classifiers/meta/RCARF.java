@@ -361,12 +361,38 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
 
     @Override
     public void getModelDescription(StringBuilder out, int indent) {
-        out.append("RCARF (trees=").append(this.ensembleSizeOption.getValue()).append(')');
+        int treeCount = this.ensemble != null ? this.ensemble.length : this.ensembleSizeOption.getValue();
+        int historyCount = (this.conceptHistory != null && this.conceptHistory.historyList != null)
+                ? this.conceptHistory.historyList.size()
+                : 0;
+        out.append("RCARF (trees=")
+                .append(treeCount)
+                .append(", conceptHistory=")
+                .append(historyCount)
+                .append(')');
     }
 
     @Override
     protected Measurement[] getModelMeasurementsImpl() {
-        return null;
+        int warnings = 0;
+        int drifts = 0;
+        if (this.ensemble != null) {
+            for (RCARFBaseLearner member : this.ensemble) {
+                if (member != null) {
+                    warnings += member.numberOfWarningsDetected;
+                    drifts += member.numberOfDriftsDetected;
+                }
+            }
+        }
+        int historyCount = (this.conceptHistory != null && this.conceptHistory.historyList != null)
+                ? this.conceptHistory.historyList.size()
+                : 0;
+        return new Measurement[] {
+            new Measurement("ensemble size", this.ensemble != null ? this.ensemble.length : 0),
+            new Measurement("concept history size", historyCount),
+            new Measurement("warnings detected", warnings),
+            new Measurement("drifts detected", drifts)
+        };
     }
 
     @Override
@@ -554,20 +580,22 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
         public void reset() {
             if (this.useBkgLearner && this.bkgLearner != null) {
                 if (this.useRecurringLearner && conceptHistory != null) {
-                    conceptHistory.modelsOnWarning.put(this.indexOriginal, false);
-                    if (conceptHistory.historyList != null && !conceptHistory.historyList.isEmpty()) {
-                        for (Concept oldModel : conceptHistory.historyList.values()) {
-                            if (oldModel.ConceptLearner.internalWindowEvaluator != null
-                                    && oldModel.ConceptLearner.internalWindowEvaluator.containsIndex(
-                                            this.indexOriginal)) {
-                                oldModel.ConceptLearner.internalWindowEvaluator.deleteModel(this.indexOriginal);
+                    synchronized (conceptHistory) {
+                        conceptHistory.modelsOnWarning.put(this.indexOriginal, false);
+                        if (conceptHistory.historyList != null && !conceptHistory.historyList.isEmpty()) {
+                            for (Concept oldModel : conceptHistory.historyList.values()) {
+                                if (oldModel.ConceptLearner.internalWindowEvaluator != null
+                                        && oldModel.ConceptLearner.internalWindowEvaluator.containsIndex(
+                                                this.indexOriginal)) {
+                                    oldModel.ConceptLearner.internalWindowEvaluator.deleteModel(this.indexOriginal);
+                                }
                             }
                         }
-                    }
-                    if (this.tmpCopyOfModel != null) {
-                        this.tmpCopyOfModel.addHistoryID(conceptHistory.nextID());
-                        conceptHistory.addConcept(this.tmpCopyOfModel);
-                        this.tmpCopyOfModel = null;
+                        if (this.tmpCopyOfModel != null) {
+                            this.tmpCopyOfModel.addHistoryID(conceptHistory.nextID());
+                            conceptHistory.addConcept(this.tmpCopyOfModel);
+                            this.tmpCopyOfModel = null;
+                        }
                     }
 
                     int inheritedSize = (this.bkgLearner.windowProperties.rememberWindowSize
@@ -673,26 +701,28 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
             this.bkgLearner = null;
             if (this.useRecurringLearner && conceptHistory != null) {
                 this.internalWindowEvaluator = null;
-                conceptHistory.modelsOnWarning.put(this.indexOriginal, true);
-                if (conceptHistory.historyList != null && !conceptHistory.historyList.isEmpty()) {
-                    for (Concept oldModel : conceptHistory.historyList.values()) {
-                        if (oldModel.ConceptLearner.internalWindowEvaluator != null) {
-                            oldModel.ConceptLearner.internalWindowEvaluator.addModel(
-                                    this.indexOriginal, this.lastError, this.windowProperties.windowSize);
-                        } else {
-                            DynamicWindowClassificationPerformanceEvaluator tmpInternalWindow =
-                                    new DynamicWindowClassificationPerformanceEvaluator(
-                                            this.windowProperties.getSize(),
-                                            this.windowProperties.getIncrements(),
-                                            this.windowProperties.getMinSize(),
-                                            this.lastError,
-                                            this.windowProperties.getDecisionThreshold(),
-                                            this.windowProperties.getDynamicWindowInOldModelsFlag(),
-                                            this.windowProperties.getResizingPolicy(),
-                                            this.indexOriginal,
-                                            "old-retrieved classifier #" + this.indexOriginal);
-                            tmpInternalWindow.reset();
-                            oldModel.ConceptLearner.internalWindowEvaluator = tmpInternalWindow;
+                synchronized (conceptHistory) {
+                    conceptHistory.modelsOnWarning.put(this.indexOriginal, true);
+                    if (conceptHistory.historyList != null && !conceptHistory.historyList.isEmpty()) {
+                        for (Concept oldModel : conceptHistory.historyList.values()) {
+                            if (oldModel.ConceptLearner.internalWindowEvaluator != null) {
+                                oldModel.ConceptLearner.internalWindowEvaluator.addModel(
+                                        this.indexOriginal, this.lastError, this.windowProperties.windowSize);
+                            } else {
+                                DynamicWindowClassificationPerformanceEvaluator tmpInternalWindow =
+                                        new DynamicWindowClassificationPerformanceEvaluator(
+                                                this.windowProperties.getSize(),
+                                                this.windowProperties.getIncrements(),
+                                                this.windowProperties.getMinSize(),
+                                                this.lastError,
+                                                this.windowProperties.getDecisionThreshold(),
+                                                this.windowProperties.getDynamicWindowInOldModelsFlag(),
+                                                this.windowProperties.getResizingPolicy(),
+                                                this.indexOriginal,
+                                                "old-retrieved classifier #" + this.indexOriginal);
+                                tmpInternalWindow.reset();
+                                oldModel.ConceptLearner.internalWindowEvaluator = tmpInternalWindow;
+                            }
                         }
                     }
                 }
@@ -755,38 +785,47 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
             if (this.driftDecisionMechanism > 0 && this.bkgLearner == null) {
                 return registerDriftFalseAlarm();
             }
-
-            int indexOfBestRanked = -1;
-            double errorOfBestRanked = -1.0;
-            HashMap<Integer, Double> ranking = rankConceptHistoryClassifiers();
-            if (!ranking.isEmpty()) {
-                indexOfBestRanked = getMinKey(ranking);
-                errorOfBestRanked = Collections.min(ranking.values());
+            if (conceptHistory == null) {
+                registerBkgDrift();
+                return false;
             }
 
-            if (this.driftDecisionMechanism == 2) {
-                if (this.bkgLearner != null && activeBetterThanBKGbaseClassifier()) {
-                    if (!ranking.isEmpty() && !activeBetterThanCHbaseClassifier(errorOfBestRanked)) {
-                        registerRecurringDrift(indexOfBestRanked);
+            synchronized (conceptHistory) {
+                int indexOfBestRanked = -1;
+                double errorOfBestRanked = -1.0;
+                HashMap<Integer, Double> ranking = rankConceptHistoryClassifiers();
+                if (!ranking.isEmpty()) {
+                    indexOfBestRanked = getMinKey(ranking);
+                    errorOfBestRanked = Collections.min(ranking.values());
+                }
+
+                if (this.driftDecisionMechanism == 2) {
+                    if (this.bkgLearner != null && activeBetterThanBKGbaseClassifier()) {
+                        if (!ranking.isEmpty() && !activeBetterThanCHbaseClassifier(errorOfBestRanked)) {
+                            registerRecurringDrift(indexOfBestRanked);
+                        } else {
+                            return registerDriftFalseAlarm();
+                        }
                     } else {
-                        return registerDriftFalseAlarm();
+                        if (this.bkgLearner != null
+                                && !ranking.isEmpty()
+                                && chBetterOrEqualThanBkgClassifier(errorOfBestRanked)) {
+                            registerRecurringDrift(indexOfBestRanked);
+                        } else {
+                            registerBkgDrift();
+                        }
                     }
                 } else {
-                    if (this.bkgLearner != null && !ranking.isEmpty() && bkgBetterThanCHbaseClassifier(errorOfBestRanked)) {
+                    if (this.bkgLearner != null
+                            && !ranking.isEmpty()
+                            && chBetterOrEqualThanBkgClassifier(errorOfBestRanked)) {
                         registerRecurringDrift(indexOfBestRanked);
                     } else {
                         registerBkgDrift();
                     }
                 }
-            } else {
-                // Modes 0 and 1 compare the best Concept History candidate against the background learner.
-                if (this.bkgLearner != null && !ranking.isEmpty() && bkgBetterThanCHbaseClassifier(errorOfBestRanked)) {
-                    registerRecurringDrift(indexOfBestRanked);
-                } else {
-                    registerBkgDrift();
-                }
+                return false;
             }
-            return false;
         }
 
         public HashMap<Integer, Double> rankConceptHistoryClassifiers() {
@@ -828,11 +867,17 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
             return this.evaluator.getFractionIncorrectlyClassified() <= bestFromCH;
         }
 
-        public boolean bkgBetterThanCHbaseClassifier(double bestFromCH) {
-            // Note: returns true when the CH candidate's error is <= the background learner's error.
+        public boolean chBetterOrEqualThanBkgClassifier(double bestFromCH) {
             return bestFromCH
                     <= this.bkgLearner.internalWindowEvaluator.getFractionIncorrectlyClassified(
                             this.bkgLearner.indexOriginal);
+        }
+
+        /**
+         * Legacy alias retained for backward compatibility; delegates to {@link #chBetterOrEqualThanBkgClassifier(double)}.
+         */
+        public boolean bkgBetterThanCHbaseClassifier(double bestFromCH) {
+            return chBetterOrEqualThanBkgClassifier(bestFromCH);
         }
 
         public boolean registerDriftFalseAlarm() {

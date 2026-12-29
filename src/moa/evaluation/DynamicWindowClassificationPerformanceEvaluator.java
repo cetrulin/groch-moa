@@ -32,7 +32,7 @@ import moa.core.Utils;
 
 /**
  * Classification performance evaluator supporting growing or dynamically
- * resized evaluation windows used by {@link moa.classifiers.meta.GroCH} and
+ * resized evaluation windows used by {@code GroCH} and
  * {@link moa.classifiers.meta.RCARF} during drift warning intervals.
  *
  * @author Andres L. Suarez-Cetrulo (suarezcetrulo at gmail dot com)
@@ -42,6 +42,11 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
 
     private static final long serialVersionUID = 1L;
     public static int dynamicEstimatorID = 0;
+
+    private static synchronized int nextEstimatorId() {
+        dynamicEstimatorID = dynamicEstimatorID + 1;
+        return dynamicEstimatorID;
+    }
 
     int indexPos;
 
@@ -124,7 +129,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     }
 
     @Override
-    public void reset() {
+    public synchronized void reset() {
         this.windowSize = this.defaultSize;
         reset(this.numClasses);
     }
@@ -158,7 +163,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     }
 
     @Override
-    public Measurement[] getPerformanceMeasurements() {
+    public synchronized Measurement[] getPerformanceMeasurements() {
         return new Measurement[] {
             new Measurement("classified instances", getTotalWeightObserved()),
             new Measurement("classifications correct (percent)", getFractionCorrectlyClassified() * 100.0)
@@ -174,8 +179,8 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     }
 
     @Override
-    protected Estimator newEstimator() {
-        dynamicEstimatorID = dynamicEstimatorID + 1;
+    protected synchronized Estimator newEstimator() {
+        int id = nextEstimatorId();
         if (this.useOptions) {
             return new DynamicWindowEstimator(
                     this.widthOption.getValue(),
@@ -185,7 +190,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                     this.thresholdOption.getValue(),
                     this.backgroundDynamicWindowsFlag.isSet(),
                     2,
-                    DynamicWindowClassificationPerformanceEvaluator.dynamicEstimatorID,
+                    id,
                     0);
         }
         return new DynamicWindowEstimator(
@@ -196,7 +201,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                 this.decisionThreshold,
                 this.backgroundDynamicWindows,
                 this.windowResizePolicy,
-                DynamicWindowClassificationPerformanceEvaluator.dynamicEstimatorID,
+                id,
                 this.indexPos);
     }
 
