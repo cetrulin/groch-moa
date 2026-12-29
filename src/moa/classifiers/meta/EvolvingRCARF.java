@@ -40,6 +40,9 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import moa.capabilities.CapabilitiesHandler;
 import moa.capabilities.Capability;
@@ -236,6 +239,7 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
     protected ConceptHistory conceptHistory;
 
     private transient ExecutorService executor;
+    private transient int activeExecutorJobs;
     transient PrintWriter eventsLogFile;
 
     @Override
@@ -254,6 +258,7 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
             this.executor.shutdownNow();
             this.executor = null;
         }
+        this.activeExecutorJobs = 0;
         if (this.eventsLogFile != null) {
             this.eventsLogFile.flush();
             this.eventsLogFile.close();
@@ -265,12 +270,32 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
         int numberOfJobs = (this.numberOfJobsOption.getValue() == -1)
                 ? Runtime.getRuntime().availableProcessors()
                 : this.numberOfJobsOption.getValue();
-        if (numberOfJobs != EvolvingRCARF.SINGLE_THREAD && numberOfJobs != 1 && this.executor == null) {
-            this.executor = Executors.newFixedThreadPool(numberOfJobs, r -> {
-                Thread t = Executors.defaultThreadFactory().newThread(r);
-                t.setDaemon(true);
-                return t;
-            });
+        if (numberOfJobs <= 1) {
+            if (this.executor != null) {
+                this.executor.shutdownNow();
+                this.executor = null;
+                this.activeExecutorJobs = 0;
+            }
+            return;
+        }
+        if (this.executor == null || this.activeExecutorJobs != numberOfJobs) {
+            if (this.executor != null) {
+                this.executor.shutdownNow();
+            }
+            ThreadPoolExecutor pool = new ThreadPoolExecutor(
+                    numberOfJobs,
+                    numberOfJobs,
+                    5L,
+                    TimeUnit.SECONDS,
+                    new LinkedBlockingQueue<Runnable>(),
+                    r -> {
+                        Thread t = Executors.defaultThreadFactory().newThread(r);
+                        t.setDaemon(true);
+                        return t;
+                    });
+            pool.allowCoreThreadTimeOut(true);
+            this.executor = pool;
+            this.activeExecutorJobs = numberOfJobs;
         }
     }
 
@@ -740,9 +765,11 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
                             }
                         }
                     }
+                    if (eventsLogFile != null && this.logLevel >= 1) {
+                        logEvent(getWarningEvent());
+                    }
                 }
-            }
-            if (eventsLogFile != null && this.logLevel >= 1) {
+            } else if (eventsLogFile != null && this.logLevel >= 1) {
                 logEvent(getWarningEvent());
             }
 

@@ -153,9 +153,24 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                     this.numClasses = inst.dataset().numClasses();
                 }
                 this.totalWeightObserved += weight;
-                this.weightCorrect.add(predictedClass == trueClass ? weight : 0.0);
+                this.weightCorrect.add(predictedClass == trueClass ? 1.0 : 0.0);
             }
         }
+    }
+
+    @Override
+    public synchronized double getTotalWeightObserved() {
+        return this.totalWeightObserved;
+    }
+
+    @Override
+    public synchronized double getFractionCorrectlyClassified() {
+        return super.getFractionCorrectlyClassified();
+    }
+
+    @Override
+    public synchronized double getFractionIncorrectlyClassified() {
+        return super.getFractionIncorrectlyClassified();
     }
 
     @Override
@@ -340,6 +355,9 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
             }
             Integer sz = this.SizeWindows.get(0);
             if (sz == null) {
+                sz = this.SizeWindows.get(indexPos);
+            }
+            if (sz == null) {
                 return 0.0;
             }
             return estimateAccuracy(getSublist(sz));
@@ -405,6 +423,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                     }
                     break;
                 case 2:
+                case 3:
                     // Select window direction with highest accuracy among current, larger, and smaller subwindows.
                     double accCurrent = estimation(pos);
                     double accLarger = getLargeWindowEstimation(pos);

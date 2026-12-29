@@ -103,6 +103,15 @@ public class RCARFTest {
         ev.addResult(new InstanceExample(data[0]), correctVote);
         assertTrue("First addResult must preserve all pre-registered indices", ev.containsIndex(0) && ev.containsIndex(1));
         assertEquals("Expected window growth when error (0.0) <= priorError (0.15)", 132, ev.getWindowSize(0));
+        assertEquals("Expected non-zero totalWeightObserved", 1.0, ev.getTotalWeightObserved(), 1e-12);
+        assertEquals(1.0, ev.getPerformanceMeasurements()[0].getValue(), 1e-12);
+
+        Instance weightedInst = data[0].copy();
+        weightedInst.setWeight(4.0);
+        ev.addResult(new InstanceExample(weightedInst), correctVote);
+        assertEquals(5.0, ev.getTotalWeightObserved(), 1e-12);
+        assertTrue("Weighted instance accuracy must remain <= 1.0", ev.getFractionCorrectlyClassified(0) <= 1.0);
+        assertTrue("Weighted instance error must remain >= 0.0", ev.getFractionIncorrectlyClassified(0) >= 0.0);
 
         // Feed >135 wrong predictions so window sizes > 127 shrink via Integer.equals rather than reference ==.
         double[] wrongVote = new double[numClasses];
@@ -197,6 +206,9 @@ public class RCARFTest {
         }
         assertNotNull(first.conceptHistory);
         assertTrue(second.conceptHistory == null);
+        // Switching -j from 4 down to 1 must shut down worker pool cleanly and continue single-threaded.
+        first.numberOfJobsOption.setValue(1);
+        first.trainOnInstance(stream[0]);
         first.closeResources();
         second.closeResources();
     }

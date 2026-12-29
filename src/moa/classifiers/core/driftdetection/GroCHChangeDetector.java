@@ -61,9 +61,7 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
             if (this.config != null) {
                 setDriftDetector(((ChangeDetector) getPreparedClassOption(this.driftDetectionMethodOption)).copy());
             } else {
-                ADDM defaultDetector = new ADDM();
-                defaultDetector.prepareForUse();
-                setDriftDetector(defaultDetector);
+                prepareForUse();
             }
         }
     }
@@ -190,6 +188,7 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
     @Override
     protected void prepareForUseImpl(TaskMonitor monitor, ObjectRepository repository) {
         if (this.constructedViaOption || this.driftDetectionMethod == null) {
+            prepareClassOptions(monitor, repository);
             setDriftDetector(((ChangeDetector) getPreparedClassOption(this.driftDetectionMethodOption)).copy());
         }
         this.driftDetectionMethod.prepareForUse();
@@ -232,6 +231,6 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
     @Override
     public ChangeDetector copy() {
         ensureDetectorInitialized();
-        return new GroCHChangeDetector(this.driftDetectionMethodOption, this.driftDetectionMethod.copy());
+        return super.copy();
     }
 }

@@ -23,9 +23,9 @@ import com.yahoo.labs.samoa.instances.Instance;
 import com.yahoo.labs.samoa.instances.InstancesHeader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -68,7 +68,7 @@ public class GroCHTest extends TestCase {
     private static File writeTempArff(InstancesHeader header, List<Instance> rows) throws IOException {
         File tmp = File.createTempFile("groch_pretrain_", ".arff");
         tmp.deleteOnExit();
-        try (FileWriter fw = new FileWriter(tmp, StandardCharsets.UTF_8)) {
+        try (Writer fw = Files.newBufferedWriter(tmp.toPath(), StandardCharsets.UTF_8)) {
             fw.write("@relation groch_test\n\n");
             for (int a = 0; a < header.numAttributes(); a++) {
                 Attribute attr = header.attribute(a);
@@ -398,7 +398,26 @@ public class GroCHTest extends TestCase {
             }
         }
         assertTrue("Expected standalone GroCHChangeDetector to signal drift", sawChange);
-        assertNotNull(detector.copy());
+        GroCHChangeDetector midWarn = new GroCHChangeDetector();
+        midWarn.driftDetectionMethodOption.setValueViaCLIString("PageHinkleyDM -l 500.0");
+        midWarn.prepareForUse();
+        for (int i = 0; i < 120; i++) {
+            midWarn.input(0.0);
+        }
+        for (int i = 0; i < 120; i++) {
+            midWarn.input(1.0);
+        }
+        assertTrue("Expected fallback ADWIN warning zone before high-threshold PH drift", midWarn.getWarningZone());
+        GroCHChangeDetector midWarnCopy = (GroCHChangeDetector) midWarn.copy();
+        assertTrue("GroCHChangeDetector.copy() must preserve active fallbackWarningZone", midWarnCopy.getWarningZone());
+        assertTrue(
+                "GroCHChangeDetector.copy() must deep-copy ClassOption",
+                midWarnCopy.driftDetectionMethodOption != midWarn.driftDetectionMethodOption);
+
+        // Programmatic option edit without explicit prepareForUse() must still materialize chosen detector.
+        GroCHChangeDetector lazyDet = new GroCHChangeDetector();
+        lazyDet.driftDetectionMethodOption.setValueViaCLIString("RDDM -o 2.0");
+        assertTrue("Lazy initialization must materialize configured RDDM", lazyDet.hasNativeWarningZone());
 
         String[] allOptionHandlers = {
             "moa.classifiers.meta.GroCH",

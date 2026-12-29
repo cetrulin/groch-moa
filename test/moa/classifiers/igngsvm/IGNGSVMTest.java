@@ -21,12 +21,21 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
+import com.yahoo.labs.samoa.instances.Attribute;
+import com.yahoo.labs.samoa.instances.DenseInstance;
 import com.yahoo.labs.samoa.instances.Instance;
+import com.yahoo.labs.samoa.instances.Instances;
 import com.yahoo.labs.samoa.instances.InstancesHeader;
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import moa.capabilities.Capability;
+import moa.clusterers.gng.GUnit;
 import moa.core.Utils;
+import moa.streams.generators.RandomRBFGenerator;
 import moa.streams.generators.SEAGenerator;
 import org.junit.Test;
 
@@ -175,5 +184,86 @@ public class IGNGSVMTest {
         assertTrue("Expected boundary change to trigger block training", boundaryLearner.isClassificationEnabled);
         assertEquals("Boundary-crossing instance must open the next block buffer", 1, boundaryLearner.samoaBlockBuffer.size());
         assertEquals(1.0, boundaryLearner.samoaBlockBuffer.get(0).value(0), 1e-12);
+    }
+
+    @Test
+    public void testMulticlassSmoClassFirstLayoutAndSingleClassBlockRetention() {
+        RandomRBFGenerator rbf3 = new RandomRBFGenerator();
+        rbf3.numClassesOption.setValue(3);
+        rbf3.modelRandomSeedOption.setValue(11);
+        rbf3.instanceRandomSeedOption.setValue(11);
+        rbf3.prepareForUse();
+
+        IGNGSVM mc = new IGNGSVM();
+        mc.blocksSizeOption.setValue(90);
+        mc.lambdaOption.setValue(5);
+        mc.stoppingModeOption.setValue(30.0);
+        mc.setModelContext(rbf3.getHeader());
+        mc.prepareForUse();
+        mc.resetLearning();
+        for (int i = 0; i < 180; i++) {
+            Instance inst = rbf3.nextInstance().getData().copy();
+            mc.getVotesForInstance(inst);
+            mc.trainOnInstance(inst);
+        }
+        Set<Integer> svClasses = new HashSet<Integer>();
+        for (GUnit u : mc.SV) {
+            svClasses.add(u.getLabel());
+        }
+        assertEquals("Expected SMO Support Vectors across all 3 classes", 3, svClasses.size());
+
+        List<String> clsVals = new ArrayList<String>();
+        clsVals.add("c0");
+        clsVals.add("c1");
+        ArrayList<Attribute> attrs = new ArrayList<Attribute>();
+        attrs.add(new Attribute("label", clsVals));
+        attrs.add(new Attribute("f1"));
+        attrs.add(new Attribute("f2"));
+        Instances ds = new Instances("classFirst", attrs, 0);
+        ds.setClassIndex(0);
+        InstancesHeader cfHeader = new InstancesHeader(ds);
+
+        IGNGSVM cf = new IGNGSVM();
+        cf.blocksSizeOption.setValue(20);
+        cf.lambdaOption.setValue(4);
+        cf.stoppingModeOption.setValue(30.0);
+        cf.wilsonModeOption.setValue(1);
+        cf.setModelContext(cfHeader);
+        cf.prepareForUse();
+        cf.resetLearning();
+        for (int i = 0; i < 20; i++) {
+            int cls = i % 2;
+            double base = cls == 0 ? -10.0 : 10.0;
+            DenseInstance row = new DenseInstance(1.0, new double[] {cls, base + 0.1 * i, base - 0.1 * i});
+            row.setDataset(ds);
+            cf.trainOnInstance(row);
+        }
+        assertTrue("Expected extracted SVs on class-first schema", !cf.SV.isEmpty());
+        for (GUnit sv : cf.SV) {
+            assertTrue("Feature coordinates must stay near +/-10, not class index 0/1", Math.abs(sv.w[0]) > 5.0);
+        }
+
+        for (int i = 0; i < 20; i++) {
+            DenseInstance unaryRow = new DenseInstance(1.0, new double[] {0, -10.0 + 0.05 * i, -10.0});
+            unaryRow.setDataset(ds);
+            cf.trainOnInstance(unaryRow);
+        }
+        assertTrue("Unary block under wilsonMode=1 must not wipe Support Vectors", !cf.SV.isEmpty());
+        Set<Integer> classesAfterWilsonUnary = new HashSet<Integer>();
+        for (GUnit sv : cf.SV) {
+            classesAfterWilsonUnary.add(sv.getLabel());
+        }
+        assertTrue("Wilson subpopulation filter must not prune away the inherited minority class",
+                classesAfterWilsonUnary.contains(1));
+
+        cf.svInheritanceOption.setValue(2);
+        int svBeforeNoInheritUnary = cf.SV.size();
+        for (int i = 0; i < 20; i++) {
+            DenseInstance unaryRow = new DenseInstance(1.0, new double[] {0, -10.0 + 0.05 * i, -10.0});
+            unaryRow.setDataset(ds);
+            cf.trainOnInstance(unaryRow);
+        }
+        assertEquals("Pure single-class training set must retain prior Support Vectors",
+                svBeforeNoInheritUnary, cf.SV.size());
     }
 }
