@@ -249,12 +249,13 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
         initExecutorIfNeeded();
     }
 
-    private void closeResources() {
+    public void closeResources() {
         if (this.executor != null) {
             this.executor.shutdownNow();
             this.executor = null;
         }
         if (this.eventsLogFile != null) {
+            this.eventsLogFile.flush();
             this.eventsLogFile.close();
             this.eventsLogFile = null;
         }
@@ -265,7 +266,11 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
                 ? Runtime.getRuntime().availableProcessors()
                 : this.numberOfJobsOption.getValue();
         if (numberOfJobs != EvolvingRCARF.SINGLE_THREAD && numberOfJobs != 1 && this.executor == null) {
-            this.executor = Executors.newFixedThreadPool(numberOfJobs);
+            this.executor = Executors.newFixedThreadPool(numberOfJobs, r -> {
+                Thread t = Executors.defaultThreadFactory().newThread(r);
+                t.setDaemon(true);
+                return t;
+            });
         }
     }
 
@@ -419,7 +424,7 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
         if (!this.disableEventsLogFileOption.isSet() && logPath != null && !logPath.trim().isEmpty()) {
             try {
                 this.eventsLogFile = new PrintWriter(
-                        Files.newBufferedWriter(Paths.get(logPath.trim()), StandardCharsets.UTF_8));
+                        Files.newBufferedWriter(Paths.get(logPath.trim()), StandardCharsets.UTF_8), true);
                 logEvent(getEventHeaders());
             } catch (IOException e) {
                 System.err.println("Warning: could not open eventsLogFile '" + logPath + "': " + e.getMessage());
@@ -1046,7 +1051,7 @@ public class EvolvingRCARF extends AbstractClassifier implements MultiClassClass
         }
     }
 
-    public class Concept implements Serializable {
+    public static class Concept implements Serializable {
 
         private static final long serialVersionUID = 1L;
 

@@ -197,7 +197,8 @@ public class RCARFTest {
         }
         assertNotNull(first.conceptHistory);
         assertTrue(second.conceptHistory == null);
-        first.resetLearning();
+        first.closeResources();
+        second.closeResources();
     }
 
     @Test

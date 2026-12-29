@@ -13,6 +13,10 @@ preferred-citation:
   authors:
     - family-names: "Suarez-Cetrulo"
       given-names: "Andres L."
+    - family-names: "Cervantes"
+      given-names: "Alejandro"
+    - family-names: "Quintana"
+      given-names: "David"
   journal: "Neurocomputing"
   volume: 684
   pages: "133506"

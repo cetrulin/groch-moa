@@ -348,17 +348,15 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
         int wilsonK = this.wilsonNeighborsOption.getValue();
         int wilsonMode = this.wilsonModeOption.getValue();
         if (wilsonPasses > 0) {
-            for (int pass = 0; pass < wilsonPasses; pass++) {
-                if (wilsonMode == 1) {
-                    // Edit only the inherited SV subpopulation against the current prototypes, then union on last pass.
-                    inheritedSVs = applyWilsonSubpopulation(combinedPrototypes, inheritedSVs, wilsonK);
-                } else {
-                    combinedPrototypes = applyWilsonFullPopulation(combinedPrototypes, wilsonK);
-                }
-            }
             if (wilsonMode == 1) {
+                // Edit only the inherited SV subpopulation against the current prototypes, then union.
+                inheritedSVs = applyWilsonSubpopulation(combinedPrototypes, inheritedSVs, wilsonK);
                 for (int i = 0; i < inheritedSVs.numInstances(); i++) {
                     combinedPrototypes.add(inheritedSVs.instance(i));
+                }
+            } else {
+                for (int pass = 0; pass < wilsonPasses; pass++) {
+                    combinedPrototypes = applyWilsonFullPopulation(combinedPrototypes, wilsonK);
                 }
             }
         } else if (wilsonMode == 1 && inheritedSVs.numInstances() > 0) {
