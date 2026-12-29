@@ -38,8 +38,12 @@ import moa.evaluation.BasicClassificationPerformanceEvaluator;
 import moa.options.ClassOption;
 
 /**
- * Variant of Adaptive Random Forest (ARF) with Poisson resampling disabled so
- * every base tree trains with unit weight on each incoming instance.
+ * Single-tree ({@code -s 1} by default) baseline variant of Adaptive Random
+ * Forest (ARF) with Poisson resampling disabled so the base
+ * {@link ARFHoeffdingTree} trains with unit weight on each incoming instance
+ * while retaining ARF feature-subspace splits and warning/background drift
+ * replacement. Without Poisson resampling, setting {@code -s > 1} clones
+ * identical initial tree seeds across slots rather than diversifying members.
  *
  * <p>Reference: Heitor Murilo Gomes, Albert Bifet, Jesse Read, Jean Paul Barddal,
  * Fabricio Enembreck, Bernhard Pfahringer, Geoff Holmes, Talel Abdessalem.
@@ -63,7 +67,12 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
             "treeLearner", 'l', "Random Forest Tree.", ARFHoeffdingTree.class, "ARFHoeffdingTree -e 2000000 -g 50 -c 0.01");
 
     public IntOption ensembleSizeOption = new IntOption(
-            "ensembleSize", 's', "The number of trees.", 1, 1, Integer.MAX_VALUE);
+            "ensembleSize",
+            's',
+            "The number of trees (intended for -s 1; without Poisson resampling, -s > 1 clones identical tree seeds).",
+            1,
+            1,
+            Integer.MAX_VALUE);
 
     public MultiChoiceOption mFeaturesModeOption = new MultiChoiceOption(
             "mFeaturesMode",
