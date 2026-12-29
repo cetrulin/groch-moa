@@ -35,6 +35,19 @@ jobs:
           chmod +x scripts/build_moa_jar.sh
           ./scripts/build_moa_jar.sh ./moa_with_groch.jar python3
 
+      - name: Run strict javac lint and Javadoc checks
+        run: |
+          mkdir -p /tmp/groch_lint_cls /tmp/groch_docs
+          javac -encoding UTF-8 -Xlint:all,-serial,-try -Werror -cp ./moa_with_groch.jar -d /tmp/groch_lint_cls \
+            src/moa/classifiers/core/driftdetection/EvolvingADWINChangeDetector.java \
+            src/moa/evaluation/DynamicWindowClassificationPerformanceEvaluator.java \
+            src/moa/classifiers/meta/AdaptiveRandomForestNoBagging.java \
+            src/moa/classifiers/meta/RCARF.java \
+            src/moa/classifiers/meta/EvolvingRCARF.java \
+            src/moa/classifiers/igngsvm/IGNGSVM.java
+          find src -name "*.java" > /tmp/groch_src_list.txt
+          javadoc -encoding UTF-8 -Xdoclint:all,-missing -quiet -cp ./moa_with_groch.jar -d /tmp/groch_docs @/tmp/groch_src_list.txt
+
       - name: Run Java JUnit test suites
         run: |
           mkdir -p /tmp/groch_junit_lib /tmp/groch_test_classes

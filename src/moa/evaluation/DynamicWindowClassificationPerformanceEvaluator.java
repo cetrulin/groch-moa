@@ -70,8 +70,6 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     protected String evaluatorType;
 
     private double totalWeightObserved;
-    @SuppressWarnings("unused")
-    private int lastSeenClass;
 
     String createdBy;
 
@@ -138,7 +136,6 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     public synchronized void reset(int numClasses) {
         this.numClasses = numClasses;
         this.weightCorrect = newEstimator();
-        this.lastSeenClass = 0;
         this.totalWeightObserved = 0;
     }
 
@@ -158,7 +155,6 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                 this.totalWeightObserved += weight;
                 this.weightCorrect.add(predictedClass == trueClass ? weight : 0.0);
             }
-            this.lastSeenClass = trueClass;
         }
     }
 

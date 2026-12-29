@@ -168,7 +168,6 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
     protected boolean isClassificationEnabled;
     protected boolean isBufferStoring;
     protected double firstAttrBoundaryValue;
-    protected boolean trainTS;
 
     @Override
     public String getPurposeString() {
@@ -207,7 +206,6 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
         this.numberInstances = 0;
         this.isClassificationEnabled = false;
         this.isBufferStoring = true;
-        this.trainTS = false;
     }
 
     @Override
