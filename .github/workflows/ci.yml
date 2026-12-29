@@ -40,6 +40,7 @@ jobs:
           mkdir -p /tmp/groch_lint_cls /tmp/groch_docs
           javac -encoding UTF-8 -Xlint:all,-serial,-try -Werror -cp ./moa_with_groch.jar -d /tmp/groch_lint_cls \
             src/moa/classifiers/core/driftdetection/EvolvingADWINChangeDetector.java \
+            src/moa/classifiers/core/driftdetection/GroCHChangeDetector.java \
             src/moa/evaluation/DynamicWindowClassificationPerformanceEvaluator.java \
             src/moa/classifiers/meta/AdaptiveRandomForestNoBagging.java \
             src/moa/classifiers/meta/RCARF.java \

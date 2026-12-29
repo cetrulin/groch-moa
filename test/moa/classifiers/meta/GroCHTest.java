@@ -35,6 +35,8 @@ import junit.framework.TestCase;
 import junit.framework.TestSuite;
 import moa.capabilities.CapabilitiesHandler;
 import moa.capabilities.ImmutableCapabilities;
+import moa.classifiers.core.driftdetection.GroCHChangeDetector;
+import moa.options.OptionHandler;
 import moa.streams.generators.AgrawalGenerator;
 import moa.streams.generators.SEAGenerator;
 
@@ -376,6 +378,45 @@ public class GroCHTest extends TestCase {
         StringBuilder desc = new StringBuilder();
         learner.getModelDescription(desc, 0);
         assertTrue(desc.toString().contains("GroCH"));
+    }
+
+    public void testGroCHChangeDetectorNoArgGuiLifecycleAndOptionHandlers() throws Exception {
+        // GUI / AutoClassDiscovery instantiates OptionHandlers via no-arg constructor before prepareForUse().
+        GroCHChangeDetector detector = new GroCHChangeDetector();
+        detector.driftDetectionMethodOption.setValueViaCLIString("ADWINChangeDetector -a 0.01");
+        detector.prepareForUse();
+        assertFalse("ADWINChangeDetector should use fallback warning sub-detector", detector.hasNativeWarningZone());
+        assertTrue(detector.isDualDetector());
+        for (int i = 0; i < 120; i++) {
+            detector.input(0.0);
+        }
+        boolean sawChange = false;
+        for (int i = 0; i < 120; i++) {
+            detector.input(1.0);
+            if (detector.getChange()) {
+                sawChange = true;
+            }
+        }
+        assertTrue("Expected standalone GroCHChangeDetector to signal drift", sawChange);
+        assertNotNull(detector.copy());
+
+        String[] allOptionHandlers = {
+            "moa.classifiers.meta.GroCH",
+            "moa.clusterers.gng.GNG",
+            "moa.classifiers.core.driftdetection.ADDM",
+            "moa.classifiers.core.driftdetection.GroCHChangeDetector",
+            "moa.classifiers.core.driftdetection.EvolvingADWINChangeDetector",
+            "moa.classifiers.igngsvm.IGNGSVM",
+            "moa.classifiers.meta.AdaptiveRandomForestNoBagging",
+            "moa.classifiers.meta.RCARF",
+            "moa.classifiers.meta.EvolvingRCARF",
+            "moa.evaluation.DynamicWindowClassificationPerformanceEvaluator"
+        };
+        for (String className : allOptionHandlers) {
+            OptionHandler handler = (OptionHandler) Class.forName(className).getDeclaredConstructor().newInstance();
+            assertNotNull(handler.getOptions().getOptionArray());
+            handler.prepareForUse();
+        }
     }
 
     public static Test suite() {

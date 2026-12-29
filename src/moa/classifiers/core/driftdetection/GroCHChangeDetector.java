@@ -44,14 +44,28 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
     private ADWIN fallbackWarningAdwin;
     private boolean fallbackWarningZone;
     private boolean isWarningDetected;
+    private boolean constructedViaOption;
 
     public GroCHChangeDetector() {
-        setDriftDetector(((ChangeDetector) getPreparedClassOption(this.driftDetectionMethodOption)).copy());
+        this.constructedViaOption = true;
     }
 
     public GroCHChangeDetector(ClassOption changeDetectorOption, ChangeDetector changeDetector) {
+        this.constructedViaOption = false;
         this.driftDetectionMethodOption = changeDetectorOption;
         setDriftDetector(changeDetector);
+    }
+
+    private void ensureDetectorInitialized() {
+        if (this.driftDetectionMethod == null) {
+            if (this.config != null) {
+                setDriftDetector(((ChangeDetector) getPreparedClassOption(this.driftDetectionMethodOption)).copy());
+            } else {
+                ADDM defaultDetector = new ADDM();
+                defaultDetector.prepareForUse();
+                setDriftDetector(defaultDetector);
+            }
+        }
     }
 
     private static boolean supportsNativeWarningZone(ChangeDetector detector) {
@@ -76,6 +90,7 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
      * warning zone (or is {@link ADDM}).
      */
     public boolean hasNativeWarningZone() {
+        ensureDetectorInitialized();
         return this.nativeWarningZone;
     }
 
@@ -84,11 +99,13 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
      * point-change sub-detector rather than a continuous warning zone.
      */
     public boolean isDualDetector() {
+        ensureDetectorInitialized();
         return (this.driftDetectionMethod instanceof ADDM) || !this.nativeWarningZone;
     }
 
     @Override
     public void input(double inputValue) {
+        ensureDetectorInitialized();
         this.isWarningDetected = false;
         if (this.nativeWarningZone) {
             boolean wasWarningZone = this.driftDetectionMethod.getWarningZone();
@@ -117,6 +134,7 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
 
     @Override
     public void resetLearning() {
+        ensureDetectorInitialized();
         this.driftDetectionMethod.resetLearning();
         this.isWarningDetected = false;
         if (!this.nativeWarningZone) {
@@ -126,6 +144,7 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
     }
 
     public void resetWarningDetector() {
+        ensureDetectorInitialized();
         if (this.driftDetectionMethod instanceof ADDM) {
             ((ADDM) this.driftDetectionMethod).resetWarningDetector();
         } else if (!this.nativeWarningZone) {
@@ -135,6 +154,7 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
     }
 
     public void resetDriftDetector() {
+        ensureDetectorInitialized();
         if (this.driftDetectionMethod instanceof ADDM) {
             ((ADDM) this.driftDetectionMethod).resetDriftDetector();
         }
@@ -163,16 +183,21 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
 
     @Override
     public void getDescription(StringBuilder sb, int indent) {
+        ensureDetectorInitialized();
         this.driftDetectionMethod.getDescription(sb, indent);
     }
 
     @Override
     protected void prepareForUseImpl(TaskMonitor monitor, ObjectRepository repository) {
+        if (this.constructedViaOption || this.driftDetectionMethod == null) {
+            setDriftDetector(((ChangeDetector) getPreparedClassOption(this.driftDetectionMethodOption)).copy());
+        }
         this.driftDetectionMethod.prepareForUse();
     }
 
     @Override
     public boolean getWarningZone() {
+        ensureDetectorInitialized();
         return this.nativeWarningZone ? this.driftDetectionMethod.getWarningZone() : this.fallbackWarningZone;
     }
 
@@ -182,26 +207,31 @@ public class GroCHChangeDetector extends AbstractChangeDetector {
 
     @Override
     public boolean getChange() {
+        ensureDetectorInitialized();
         return this.driftDetectionMethod.getChange();
     }
 
     @Override
     public double getEstimation() {
+        ensureDetectorInitialized();
         return this.driftDetectionMethod.getEstimation();
     }
 
     @Override
     public double getDelay() {
+        ensureDetectorInitialized();
         return this.driftDetectionMethod.getDelay();
     }
 
     @Override
     public double[] getOutput() {
+        ensureDetectorInitialized();
         return this.driftDetectionMethod.getOutput();
     }
 
     @Override
     public ChangeDetector copy() {
+        ensureDetectorInitialized();
         return new GroCHChangeDetector(this.driftDetectionMethodOption, this.driftDetectionMethod.copy());
     }
 }
