@@ -32,7 +32,7 @@ import moa.capabilities.Capability;
 import moa.classifiers.core.driftdetection.EvolvingADWINChangeDetector;
 import moa.core.InstanceExample;
 import moa.core.Utils;
-import moa.evaluation.DynamicWindowClassificationPerformanceEvaluator;
+import moa.evaluation.RCARFWindowClassificationPerformanceEvaluator;
 import moa.streams.generators.AgrawalGenerator;
 import org.junit.Test;
 
@@ -91,8 +91,8 @@ public class RCARFTest {
     @Test
     public void testDynamicWindowEvaluatorPreservesModelsAndHandlesLargeWindows() {
         Instance[] data = generateRecurringAgrawal(400, 200);
-        DynamicWindowClassificationPerformanceEvaluator ev =
-                new DynamicWindowClassificationPerformanceEvaluator(130, 2, 5, 0.15, 0.65, true, 0, 0, "test");
+        RCARFWindowClassificationPerformanceEvaluator ev =
+                new RCARFWindowClassificationPerformanceEvaluator(130, 2, 5, 0.15, 0.65, true, 0, 0, "test");
         ev.reset();
         ev.addModel(1, 0.15, 128);
 

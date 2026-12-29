@@ -57,6 +57,7 @@ JAVA_FILES=(
   "${JAVA_SRC_ROOT}/moa/clusterers/gng/GUnit.java"
   "${JAVA_SRC_ROOT}/moa/clusterers/gng/GNG.java"
   "${JAVA_SRC_ROOT}/moa/evaluation/DynamicWindowClassificationPerformanceEvaluator.java"
+  "${JAVA_SRC_ROOT}/moa/evaluation/RCARFWindowClassificationPerformanceEvaluator.java"
 )
 
 echo "[build_moa_jar] Compiling ${#JAVA_FILES[@]} Java files against ${BASE_MOA_JAR}..."

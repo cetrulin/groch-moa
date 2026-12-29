@@ -129,6 +129,10 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
      * Weka base classifier trained on each reduced block. Note that Weka {@code SMO}
      * normalizes features to {@code [0, 1]} internally by default ({@code -N 0}),
      * whereas {@code LibSVM} operates on unscaled features unless {@code -Z} is passed.
+     * Weka {@code SMO} with a linear {@code PolyKernel} ({@code -E 1.0}) collapses
+     * support vectors into primal weights; use a non-linear kernel (such as
+     * {@code RBFKernel} or {@code PolyKernel -E 2.0}) or {@code LibSVM} when Support
+     * Vector inheritance is enabled.
      */
     public WEKAClassOption baseLearnerOption = new WEKAClassOption(
             "baseLearner",
@@ -167,6 +171,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
     protected boolean isClassificationEnabled;
     protected boolean isBufferStoring;
     protected double firstAttrBoundaryValue;
+    private transient boolean warnedLinearSmo;
 
     @Override
     public String getPurposeString() {
@@ -205,6 +210,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
         this.numberInstances = 0;
         this.isClassificationEnabled = false;
         this.isBufferStoring = true;
+        this.warnedLinearSmo = false;
     }
 
     @Override
@@ -740,9 +746,9 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             return;
         }
 
-        // 1. Weka SMO: inspect BinarySMO[][] m_classifiers -> m_supportVectors (or m_alpha > 0).
+        // Weka SMO: inspect BinarySMO[][] m_classifiers -> m_supportVectors (or m_alpha > 0).
         if (!extractSupportVectorsFromSMO(trainingSet)) {
-            // 2. Weka LibSVM (when present on classpath): inspect m_Model -> label, nSV, sparse svm_node[][] SV.
+            // Weka LibSVM (when present on classpath): inspect m_Model -> label, nSV, sparse svm_node[][] SV.
             extractSupportVectorsFromLibSVM(trainingSet);
         }
 
@@ -790,6 +796,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
 
             Random rand = new Random(smoSeed);
             Set<Integer> svIndices = new LinkedHashSet<Integer>();
+            boolean linearKernelSeen = Boolean.TRUE.equals(getField(this.svm, "m_KernelIsLinear"));
             for (int i = 0; i < numClasses; i++) {
                 for (int j = i + 1; j < numClasses; j++) {
                     Instances pair =
@@ -845,6 +852,15 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
                 }
             }
 
+            if (svIndices.isEmpty()
+                    && linearKernelSeen
+                    && this.svInheritanceOption.getValue() <= 1
+                    && !this.warnedLinearSmo) {
+                this.warnedLinearSmo = true;
+                System.err.println(
+                        "IGNGSVM warning: Weka SMO with linear PolyKernel (-E 1.0) discards individual support vectors; "
+                                + "configure a non-linear kernel (e.g. RBFKernel) or LibSVM when SV inheritance is enabled.");
+            }
             for (int origIdx : svIndices) {
                 weka.core.Instance svInst = trainingSet.instance(origIdx);
                 this.SV.add(new GUnit(extractWekaFeatureVector(svInst), (int) svInst.classValue()));

@@ -36,6 +36,9 @@ import junit.framework.TestSuite;
 import moa.capabilities.CapabilitiesHandler;
 import moa.capabilities.ImmutableCapabilities;
 import moa.classifiers.core.driftdetection.GroCHChangeDetector;
+import moa.core.InstanceExample;
+import moa.evaluation.DynamicWindowClassificationPerformanceEvaluator;
+import moa.evaluation.RCARFWindowClassificationPerformanceEvaluator;
 import moa.options.OptionHandler;
 import moa.streams.generators.AgrawalGenerator;
 import moa.streams.generators.SEAGenerator;
@@ -429,13 +432,64 @@ public class GroCHTest extends TestCase {
             "moa.classifiers.meta.AdaptiveRandomForestNoBagging",
             "moa.classifiers.meta.RCARF",
             "moa.classifiers.meta.EvolvingRCARF",
-            "moa.evaluation.DynamicWindowClassificationPerformanceEvaluator"
+            "moa.evaluation.DynamicWindowClassificationPerformanceEvaluator",
+            "moa.evaluation.RCARFWindowClassificationPerformanceEvaluator"
         };
         for (String className : allOptionHandlers) {
             OptionHandler handler = (OptionHandler) Class.forName(className).getDeclaredConstructor().newInstance();
             assertNotNull(handler.getOptions().getOptionArray());
             handler.prepareForUse();
         }
+    }
+
+    public void testWindowResizePoliciesAndSeparatedEvaluators() {
+        for (int policy = -1; policy <= 3; policy++) {
+            SEAGenerator s1 = new SEAGenerator();
+            s1.functionOption.setValue(1);
+            s1.instanceRandomSeedOption.setValue(3);
+            s1.prepareForUse();
+            SEAGenerator s2 = new SEAGenerator();
+            s2.functionOption.setValue(3);
+            s2.instanceRandomSeedOption.setValue(4);
+            s2.prepareForUse();
+
+            GroCH learner = new GroCH();
+            learner.windowResizePolicyOption.setValue(policy);
+            learner.defaultWindowOption.setValue(12);
+            learner.minWindowSizeOption.setValue(5);
+            learner.setModelContext(s1.getHeader());
+            learner.prepareForUse();
+            learner.resetLearning();
+            for (int i = 0; i < 600; i++) {
+                SEAGenerator src = (i >= 200 && i < 400) ? s2 : s1;
+                Instance inst = src.nextInstance().getData().copy();
+                double[] votes = learner.getVotesForInstance(inst);
+                assertNotNull(votes);
+                learner.trainOnInstance(inst);
+            }
+        }
+
+        SEAGenerator evalGen = new SEAGenerator();
+        evalGen.instanceRandomSeedOption.setValue(5);
+        evalGen.prepareForUse();
+        DynamicWindowClassificationPerformanceEvaluator grochEval =
+                new DynamicWindowClassificationPerformanceEvaluator(10, 1, 5, 0.3, 0.65, true, 0, 1, "groch");
+        grochEval.reset();
+        grochEval.addModel(1, 0.3, 10);
+        RCARFWindowClassificationPerformanceEvaluator rcarfEval =
+                new RCARFWindowClassificationPerformanceEvaluator(10, 1, 5, 0.3, 0.65, true, 0, 1, "rcarf");
+        rcarfEval.reset();
+        rcarfEval.addModel(1, 0.3, 10);
+        for (int i = 0; i < 40; i++) {
+            Instance inst = evalGen.nextInstance().getData().copy();
+            int trueCls = (int) inst.classValue();
+            double[] correctVote = (trueCls == 0) ? new double[] {1.0, 0.0} : new double[] {0.0, 1.0};
+            grochEval.addResult(new InstanceExample(inst), correctVote);
+            rcarfEval.addResult(new InstanceExample(inst), correctVote);
+        }
+        // Under 100% accuracy (error 0.0 <= prior 0.3), RCARF policy 0 grows while GroCH PR#345 policy 0 shrinks to minSize.
+        assertEquals(5, grochEval.getWindowSize(1));
+        assertTrue(rcarfEval.getWindowSize(1) > 10);
     }
 
     public static Test suite() {

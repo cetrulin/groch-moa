@@ -14,6 +14,7 @@
  *    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  *    See the License for the specific language governing permissions and
  *    limitations under the License.
+ *
  */
 package moa.evaluation;
 
@@ -32,8 +33,8 @@ import moa.core.Utils;
 
 /**
  * Classification performance evaluator supporting growing or dynamically
- * resized evaluation windows used by {@code GroCH} and
- * {@link moa.classifiers.meta.RCARF} during drift warning intervals.
+ * resized evaluation windows used by {@link moa.classifiers.meta.GroCH} during
+ * drift warning intervals.
  *
  * @author Andres L. Suarez-Cetrulo (suarezcetrulo at gmail dot com)
  * @version $Revision: 1 $
@@ -43,19 +44,14 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     private static final long serialVersionUID = 1L;
     public static int dynamicEstimatorID = 0;
 
-    private static synchronized int nextEstimatorId() {
-        dynamicEstimatorID = dynamicEstimatorID + 1;
-        return dynamicEstimatorID;
-    }
-
     int indexPos;
 
     public IntOption widthOption = new IntOption("width", 'w', "Size of Window", 10);
     public IntOption defaultWidthOption = new IntOption("defaultWidth", 'd', "Default Size of Window", 10);
     public IntOption widthIncrementsOption = new IntOption("increments", 'i', "Increments in Size of Window", 1);
     public IntOption minWidthOption = new IntOption("minWidth", 'm', "Minimum Size of Window", 5);
-    public FlagOption backgroundDynamicWindowsFlag = new FlagOption(
-            "resizeAllWindows", 'b', "Should the comparison windows for old learners also be dynamic?");
+    public FlagOption backgroundDynamicWindowsFlag = new FlagOption("resizeAllWindows", 'b',
+            "Should the comparison windows for old learners also be dynamic?");
     public FloatOption thresholdOption = new FloatOption("threshold", 't', "Threshold for resizing", 0.65);
 
     int windowSize;
@@ -70,6 +66,8 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
     protected String evaluatorType;
 
     private double totalWeightObserved;
+    @SuppressWarnings("unused")
+    private int lastSeenClass;
 
     String createdBy;
 
@@ -100,98 +98,81 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
         this.createdBy = createdBy;
     }
 
-    public synchronized void addModel(int indexPos, double priorEstimation, int windowSize) {
+    public void addModel(int indexPos, double priorEstimation, int windowSize) {
         ((DynamicWindowEstimator) this.weightCorrect).addNewModel(indexPos, priorEstimation, windowSize);
     }
 
-    public synchronized void deleteModel(int indexPos) {
+    public void deleteModel(int indexPos) {
         ((DynamicWindowEstimator) this.weightCorrect).deleteModel(indexPos);
     }
 
-    public synchronized boolean containsIndex(int indexPos) {
-        return this.weightCorrect != null && ((DynamicWindowEstimator) this.weightCorrect).contains(indexPos);
+    public boolean containsIndex(int indexPos) {
+        return ((DynamicWindowEstimator) this.weightCorrect).contains(indexPos);
     }
 
-    public synchronized int getAmountOfApplicableModels() {
-        return this.weightCorrect == null
-                ? 0
-                : ((DynamicWindowEstimator) this.weightCorrect).getAmountOfApplicableModels();
+    public int getAmountOfApplicableModels() {
+        return ((DynamicWindowEstimator) this.weightCorrect).getAmountOfApplicableModels();
     }
 
-    public synchronized int getCurrentSize(int ensembleIndex) {
+    public int getCurrentSize(int ensembleIndex) {
         return ((DynamicWindowEstimator) this.weightCorrect).getActualSize(ensembleIndex);
     }
 
-    public synchronized int getWindowSize(int ensembleIndex) {
+    public int getWindowSize(int ensembleIndex) {
         return ((DynamicWindowEstimator) this.weightCorrect).getMaxCurrentSize(ensembleIndex);
     }
 
     @Override
-    public synchronized void reset() {
+    public void reset() {
         this.windowSize = this.defaultSize;
         reset(this.numClasses);
     }
 
     @Override
-    public synchronized void reset(int numClasses) {
+    public void reset(int numClasses) {
         this.numClasses = numClasses;
         this.weightCorrect = newEstimator();
+        this.lastSeenClass = 0;
         this.totalWeightObserved = 0;
     }
 
     @Override
-    public synchronized void addResult(Example<Instance> example, double[] classVotes) {
+    public void addResult(Example<Instance> example, double[] classVotes) {
         Instance inst = example.getData();
         double weight = inst.weight();
         if (!inst.classIsMissing()) {
             int trueClass = (int) inst.classValue();
             int predictedClass = Utils.maxIndex(classVotes);
             if (weight > 0.0) {
-                if (this.weightCorrect == null) {
+                if (this.totalWeightObserved == 0) {
                     reset(inst.dataset().numClasses());
-                } else if (this.totalWeightObserved == 0) {
-                    this.numClasses = inst.dataset().numClasses();
                 }
                 this.totalWeightObserved += weight;
-                this.weightCorrect.add(predictedClass == trueClass ? 1.0 : 0.0);
+                this.weightCorrect.add(predictedClass == trueClass ? weight : 0);
             }
+            this.lastSeenClass = trueClass;
         }
     }
 
     @Override
-    public synchronized double getTotalWeightObserved() {
-        return this.totalWeightObserved;
-    }
-
-    @Override
-    public synchronized double getFractionCorrectlyClassified() {
-        return super.getFractionCorrectlyClassified();
-    }
-
-    @Override
-    public synchronized double getFractionIncorrectlyClassified() {
-        return super.getFractionIncorrectlyClassified();
-    }
-
-    @Override
-    public synchronized Measurement[] getPerformanceMeasurements() {
+    public Measurement[] getPerformanceMeasurements() {
         return new Measurement[] {
             new Measurement("classified instances", getTotalWeightObserved()),
             new Measurement("classifications correct (percent)", getFractionCorrectlyClassified() * 100.0)
         };
     }
 
-    public synchronized double getFractionIncorrectlyClassified(int ensembleIndex) {
+    public double getFractionIncorrectlyClassified(int ensembleIndex) {
         return 1.0 - getFractionCorrectlyClassified(ensembleIndex);
     }
 
-    public synchronized double getFractionCorrectlyClassified(int ensembleIndex) {
+    public double getFractionCorrectlyClassified(int ensembleIndex) {
         return ((DynamicWindowEstimator) this.weightCorrect).estimation(ensembleIndex);
     }
 
     @Override
-    protected synchronized Estimator newEstimator() {
-        int id = nextEstimatorId();
+    protected Estimator newEstimator() {
+        dynamicEstimatorID = dynamicEstimatorID + 1;
         if (this.useOptions) {
             return new DynamicWindowEstimator(
                     this.widthOption.getValue(),
@@ -200,8 +181,8 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                     -1,
                     this.thresholdOption.getValue(),
                     this.backgroundDynamicWindowsFlag.isSet(),
-                    2,
-                    id,
+                    0,
+                    DynamicWindowClassificationPerformanceEvaluator.dynamicEstimatorID,
                     0);
         }
         return new DynamicWindowEstimator(
@@ -212,7 +193,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                 this.decisionThreshold,
                 this.backgroundDynamicWindows,
                 this.windowResizePolicy,
-                id,
+                DynamicWindowClassificationPerformanceEvaluator.dynamicEstimatorID,
                 this.indexPos);
     }
 
@@ -321,13 +302,11 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                 add_basic(value);
             } else {
                 this.window.add(value);
-                if (!this.SizeWindows.isEmpty()) {
-                    int maxKeep = Math.max(
-                            Collections.max(this.SizeWindows.values()) + this.sizeIncrements * 3,
-                            this.minSize + this.sizeIncrements * 3);
-                    if (this.window.size() > maxKeep) {
-                        this.window.remove(0);
-                    }
+                int maxKeep = Math.max(
+                        Collections.max(this.SizeWindows.values()) + this.sizeIncrements * 3,
+                        this.minSize + this.sizeIncrements * 3);
+                if (this.window.size() > maxKeep) {
+                    this.window.remove(0);
                 }
                 for (Entry<Integer, Integer> modelWindows : this.SizeWindows.entrySet()) {
                     if (this.resizingEnabled) {
@@ -341,11 +320,7 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
             if (this.windowResizePolicy == -1) {
                 return estimation_basic();
             }
-            Integer sz = this.SizeWindows.get(pos);
-            if (sz == null) {
-                return 0.0;
-            }
-            return estimateAccuracy(getSublist(sz));
+            return estimateError(getSublist(this.SizeWindows.get(pos)));
         }
 
         @Override
@@ -353,48 +328,39 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
             if (this.windowResizePolicy == -1) {
                 return estimation_basic();
             }
-            Integer sz = this.SizeWindows.get(0);
-            if (sz == null) {
-                sz = this.SizeWindows.get(indexPos);
-            }
-            if (sz == null) {
-                return 0.0;
-            }
-            return estimateAccuracy(getSublist(sz));
+            return estimateError(getSublist(this.SizeWindows.get(0)));
         }
 
         public double getSmallerWindowEstimation(int pos) {
-            return estimateAccuracy(getSublist(Math.max(1, this.SizeWindows.get(pos) - this.sizeIncrements)));
+            return estimateError(getSublist(this.SizeWindows.get(pos) - this.sizeIncrements));
         }
 
         public double getLargeWindowEstimation(int pos) {
-            return estimateAccuracy(getSublist(this.SizeWindows.get(pos) + this.sizeIncrements));
+            return estimateError(getSublist(this.SizeWindows.get(pos) + this.sizeIncrements));
         }
 
         public List<Double> getSublist(int desiredSize) {
-            int safeDesired = Math.max(0, desiredSize);
-            return this.window.subList(Math.max(this.window.size() - safeDesired, 0), this.window.size());
+            return this.window.subList(Math.max(this.window.size() - desiredSize, 0), this.window.size());
         }
 
-        public double estimateAccuracy(List<Double> list) {
-            double total = 0.0;
+        public double estimateError(List<Double> list) {
+            Double total = 0.0;
             if (!list.isEmpty()) {
-                for (Double val : list) {
-                    total += val;
+                for (Double error : list) {
+                    total += error;
                 }
-                return total / (double) list.size();
+                return total.doubleValue() / (double) list.size();
             }
             return total;
         }
 
         private void shrinkWindowForPos(int pos) {
-            int updated = this.SizeWindows.get(pos) - this.sizeIncrements;
-            this.SizeWindows.put(pos, updated);
-            if (updated <= this.minSize) {
+            this.SizeWindows.put(pos, this.SizeWindows.get(pos) - this.sizeIncrements);
+            if (this.SizeWindows.get(pos) <= this.minSize) {
                 this.SizeWindows.put(pos, this.minSize);
             } else if (getActualSize(pos) > this.minSize) {
                 if (this.SizeWindows.get(pos).equals(Collections.max(this.SizeWindows.values()))) {
-                    for (int n = 1; n <= this.sizeIncrements && !this.window.isEmpty(); n++) {
+                    for (int n = 1; n <= this.sizeIncrements; n++) {
                         this.window.remove(0);
                     }
                 }
@@ -407,30 +373,27 @@ public class DynamicWindowClassificationPerformanceEvaluator extends BasicClassi
                     this.SizeWindows.put(pos, this.SizeWindows.get(pos) + this.sizeIncrements);
                     break;
                 case 0:
-                    // Compare windowed error (1 - accuracy) against pre-warning prior error.
-                    if ((1.0 - estimation(pos)) <= this.priorEstimations.get(pos)) {
-                        this.SizeWindows.put(pos, this.SizeWindows.get(pos) + this.sizeIncrements);
-                    } else {
-                        shrinkWindowForPos(pos);
-                    }
-                    break;
                 case 1:
-                    // Grow window if windowed error does not exceed prior error by more than threshold.
-                    if ((1.0 - estimation(pos)) - this.priorEstimations.get(pos) <= this.threshold) {
+                    if (estimation(pos) <= this.priorEstimations.get(pos)) {
                         this.SizeWindows.put(pos, this.SizeWindows.get(pos) + this.sizeIncrements);
                     } else {
                         shrinkWindowForPos(pos);
                     }
                     break;
                 case 2:
-                case 3:
-                    // Select window direction with highest accuracy among current, larger, and smaller subwindows.
-                    double accCurrent = estimation(pos);
-                    double accLarger = getLargeWindowEstimation(pos);
-                    double accSmaller = getSmallerWindowEstimation(pos);
-                    if (accLarger > accCurrent && accLarger > accSmaller) {
+                    if (estimation(pos) - this.priorEstimations.get(pos) <= this.threshold) {
                         this.SizeWindows.put(pos, this.SizeWindows.get(pos) + this.sizeIncrements);
-                    } else if (accSmaller > accCurrent && accSmaller > accLarger) {
+                    } else {
+                        shrinkWindowForPos(pos);
+                    }
+                    break;
+                case 3:
+                    double cand0 = 100.0 - estimation(pos);
+                    double cand1 = 100.0 - getLargeWindowEstimation(pos);
+                    double cand2 = 100.0 - getSmallerWindowEstimation(pos);
+                    if (cand1 > cand0 && cand1 > cand2) {
+                        this.SizeWindows.put(pos, this.SizeWindows.get(pos) + this.sizeIncrements);
+                    } else if (cand2 > cand0 && cand2 > cand1) {
                         shrinkWindowForPos(pos);
                     }
                     break;

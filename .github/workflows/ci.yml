@@ -42,6 +42,7 @@ jobs:
             src/moa/classifiers/core/driftdetection/EvolvingADWINChangeDetector.java \
             src/moa/classifiers/core/driftdetection/GroCHChangeDetector.java \
             src/moa/evaluation/DynamicWindowClassificationPerformanceEvaluator.java \
+            src/moa/evaluation/RCARFWindowClassificationPerformanceEvaluator.java \
             src/moa/classifiers/meta/AdaptiveRandomForestNoBagging.java \
             src/moa/classifiers/meta/RCARF.java \
             src/moa/classifiers/meta/EvolvingRCARF.java \

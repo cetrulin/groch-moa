@@ -90,7 +90,7 @@ To launch the MOA GUI with GroCH, RCARF, EvolvingRCARF, and iGNGSVM compiled int
 java -Xmx2g -cp ./moa_with_groch.jar moa.gui.GUI
 ```
 
-You can also invoke `meta.RCARF`, `meta.EvolvingRCARF`, `meta.AdaptiveRandomForestNoBagging`, and `igngsvm.IGNGSVM` from `moa.DoTask` using the same JAR (`IGNGSVM` defaults to Weka `SMO` with an `RBFKernel`, and also extracts Support Vectors from `LibSVM` when `libsvm.jar` is on the classpath).
+You can also invoke `meta.RCARF`, `meta.EvolvingRCARF`, `meta.AdaptiveRandomForestNoBagging`, and `igngsvm.IGNGSVM` from `moa.DoTask` using the same JAR (`IGNGSVM` defaults to Weka `SMO` with an `RBFKernel`, and also extracts Support Vectors from `LibSVM` when `libsvm.jar` is on the classpath; use a non-linear `SMO` kernel or `LibSVM` when SV inheritance is enabled, since Weka's linear `PolyKernel -E 1.0` collapses individual Support Vectors into primal weights).
 
 Full parameter descriptions are in Appendix A of the thesis and via `learner.cli_help()`. The 2021 MOA 2017.06 `meta.NA` sweep scripts are preserved verbatim on tags `v0.1-moa2017.06` and `v1.0.0-moa2017.06`.
 

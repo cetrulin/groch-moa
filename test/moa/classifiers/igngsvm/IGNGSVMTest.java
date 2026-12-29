@@ -265,5 +265,33 @@ public class IGNGSVMTest {
         }
         assertEquals("Pure single-class training set must retain prior Support Vectors",
                 svBeforeNoInheritUnary, cf.SV.size());
+
+        IGNGSVM linearSmo = new IGNGSVM();
+        linearSmo.blocksSizeOption.setValue(20);
+        linearSmo.lambdaOption.setValue(4);
+        linearSmo.stoppingModeOption.setValue(30.0);
+        linearSmo.baseLearnerOption.setValueViaCLIString("weka.classifiers.functions.SMO -C 1.0");
+        linearSmo.setModelContext(cfHeader);
+        linearSmo.prepareForUse();
+        linearSmo.resetLearning();
+        PrintStream origErr = System.err;
+        ByteArrayOutputStream errBuf = new ByteArrayOutputStream();
+        System.setErr(new PrintStream(errBuf));
+        try {
+            for (int i = 0; i < 40; i++) {
+                int cls = i % 2;
+                double base = cls == 0 ? -10.0 : 10.0;
+                DenseInstance row = new DenseInstance(1.0, new double[] {cls, base + 0.1 * i, base - 0.1 * i});
+                row.setDataset(ds);
+                linearSmo.getVotesForInstance(row);
+                linearSmo.trainOnInstance(row);
+            }
+        } finally {
+            System.setErr(origErr);
+        }
+        String errText = new String(errBuf.toByteArray(), java.nio.charset.StandardCharsets.UTF_8);
+        assertTrue("Expected linear PolyKernel warning on System.err", errText.contains("linear PolyKernel"));
+        assertEquals("Expected warning emitted only once across multiple blocks",
+                errText.indexOf("linear PolyKernel"), errText.lastIndexOf("linear PolyKernel"));
     }
 }

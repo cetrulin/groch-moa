@@ -57,7 +57,7 @@ import moa.core.InstanceExample;
 import moa.core.Measurement;
 import moa.core.MiscUtils;
 import moa.evaluation.BasicClassificationPerformanceEvaluator;
-import moa.evaluation.DynamicWindowClassificationPerformanceEvaluator;
+import moa.evaluation.RCARFWindowClassificationPerformanceEvaluator;
 import moa.evaluation.LearningPerformanceEvaluator;
 import moa.options.ClassOption;
 
@@ -565,7 +565,7 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
         protected int numberOfDriftsDetected;
         protected int numberOfWarningsDetected;
 
-        public DynamicWindowClassificationPerformanceEvaluator internalWindowEvaluator;
+        public RCARFWindowClassificationPerformanceEvaluator internalWindowEvaluator;
         protected double lastError;
         protected Window windowProperties;
         public int logLevel;
@@ -584,7 +584,7 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
                 boolean useRecurringLearner,
                 boolean isOldLearner,
                 Window windowProperties,
-                DynamicWindowClassificationPerformanceEvaluator bkgInternalEvaluator,
+                RCARFWindowClassificationPerformanceEvaluator bkgInternalEvaluator,
                 int logLevel) {
             this.indexOriginal = indexOriginal;
             this.createdOn = instancesSeen;
@@ -757,8 +757,8 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
                                 oldModel.ConceptLearner.internalWindowEvaluator.addModel(
                                         this.indexOriginal, this.lastError, this.windowProperties.windowSize);
                             } else {
-                                DynamicWindowClassificationPerformanceEvaluator tmpInternalWindow =
-                                        new DynamicWindowClassificationPerformanceEvaluator(
+                                RCARFWindowClassificationPerformanceEvaluator tmpInternalWindow =
+                                        new RCARFWindowClassificationPerformanceEvaluator(
                                                 this.windowProperties.getSize(),
                                                 this.windowProperties.getIncrements(),
                                                 this.windowProperties.getMinSize(),
@@ -793,9 +793,9 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
                     (BasicClassificationPerformanceEvaluator) this.evaluator.copy();
             bkgEvaluator.reset();
 
-            DynamicWindowClassificationPerformanceEvaluator bkgInternalWindowEvaluator = null;
+            RCARFWindowClassificationPerformanceEvaluator bkgInternalWindowEvaluator = null;
             if (this.useRecurringLearner) {
-                bkgInternalWindowEvaluator = new DynamicWindowClassificationPerformanceEvaluator(
+                bkgInternalWindowEvaluator = new RCARFWindowClassificationPerformanceEvaluator(
                         this.windowProperties.getSize(),
                         this.windowProperties.getIncrements(),
                         this.windowProperties.getMinSize(),
