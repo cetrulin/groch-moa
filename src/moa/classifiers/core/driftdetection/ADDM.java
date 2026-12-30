@@ -1,7 +1,7 @@
 /*
  *    ADDM.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Evolved from ADWINChangeDetector.java
  *    Copyright (C) 2008 University of Waikato, Hamilton, New Zealand
@@ -38,7 +38,7 @@ import moa.tasks.TaskMonitor;
  * A growing concept history of recurring classifiers for high-frequency data streams.
  * <i>Neurocomputing</i>, 684, 133506. https://doi.org/10.1016/j.neucom.2026.133506</p>
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class ADDM extends AbstractChangeDetector {

@@ -1,7 +1,7 @@
 /*
  *    PerGroupMahalanobisDistance.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -33,7 +33,7 @@ import org.apache.commons.math3.linear.SingularValueDecomposition;
  * pseudoinverse when the pooled covariance matrix is singular, and ignores
  * rows containing missing or non-finite values.
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class PerGroupMahalanobisDistance implements ConceptDistance {

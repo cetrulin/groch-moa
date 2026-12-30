@@ -1,7 +1,7 @@
 /*
  *    DriftEventLogger.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ import java.io.Serializable;
  * Optional semicolon-separated event logger for warnings, drifts, and Concept
  * History lifecycle events. Disabled unless an explicit output path is given.
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class DriftEventLogger implements Serializable {

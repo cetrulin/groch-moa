@@ -1,7 +1,7 @@
 /*
  *    EuclideanConceptDistance.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ import moa.classifiers.lazy.neighboursearch.LinearNNSearchModified;
  * Euclidean nearest-neighbour concept distance strategy including the class
  * attribute via {@link EuclideanDistanceModified} and {@link LinearNNSearchModified}.
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class EuclideanConceptDistance implements ConceptDistance {

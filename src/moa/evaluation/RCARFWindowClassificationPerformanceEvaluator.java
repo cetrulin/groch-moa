@@ -1,7 +1,7 @@
 /*
  *    RCARFWindowClassificationPerformanceEvaluator.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -35,7 +35,7 @@ import moa.core.Utils;
  * windows (policies {@code 0..2}) used by {@link moa.classifiers.meta.RCARF} and
  * {@link moa.classifiers.meta.EvolvingRCARF} during drift warning intervals.
  *
- * @author Andres L. Suarez-Cetrulo (suarezcetrulo at gmail dot com)
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class RCARFWindowClassificationPerformanceEvaluator extends BasicClassificationPerformanceEvaluator {

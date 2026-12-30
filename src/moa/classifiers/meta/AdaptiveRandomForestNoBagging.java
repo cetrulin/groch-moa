@@ -2,7 +2,7 @@
  *    AdaptiveRandomForestNoBagging.java
  *
  *    @author Heitor Murilo Gomes (heitor_murilo_gomes at yahoo dot com dot br)
- *    @author Andres L. Suarez-Cetrulo (suarezcetrulo at gmail dot com)
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -51,7 +51,7 @@ import moa.options.ClassOption;
  * Machine Learning, 106(9-10):1469-1495, 2017.</p>
  *
  * @author Heitor Murilo Gomes
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  */
 public class AdaptiveRandomForestNoBagging extends AbstractClassifier
         implements MultiClassClassifier, CapabilitiesHandler {

@@ -1,7 +1,7 @@
 /*
  *    GUnit.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -31,7 +31,7 @@ import java.util.Arrays;
  * {@link GNG} so deep connected graphs never overflow the JVM call stack during
  * {@code ObjectOutputStream} serialization or {@code AbstractMOAObject.copy()}.</p>
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class GUnit implements Cloneable, Serializable {
