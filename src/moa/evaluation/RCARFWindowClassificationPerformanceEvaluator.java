@@ -320,6 +320,7 @@ public class RCARFWindowClassificationPerformanceEvaluator extends BasicClassifi
             if (this.windowResizePolicy == -1) {
                 add_basic(value);
             } else {
+                // Keep a small lookbehind margin (max window + 3 increments) so larger-subwindow checks have buffered history.
                 this.window.add(value);
                 if (!this.SizeWindows.isEmpty()) {
                     int maxKeep = Math.max(
@@ -329,6 +330,7 @@ public class RCARFWindowClassificationPerformanceEvaluator extends BasicClassifi
                         this.window.remove(0);
                     }
                 }
+                // Resize each tracked model's comparison window by one step increment per observed instance.
                 for (Entry<Integer, Integer> modelWindows : this.SizeWindows.entrySet()) {
                     if (this.resizingEnabled) {
                         updateWindowSize(modelWindows.getKey());
@@ -393,6 +395,7 @@ public class RCARFWindowClassificationPerformanceEvaluator extends BasicClassifi
             if (updated <= this.minSize) {
                 this.SizeWindows.put(pos, this.minSize);
             } else if (getActualSize(pos) > this.minSize) {
+                // Trim oldest buffered observations only when shrinking the largest window across tracked models.
                 if (this.SizeWindows.get(pos).equals(Collections.max(this.SizeWindows.values()))) {
                     for (int n = 1; n <= this.sizeIncrements && !this.window.isEmpty(); n++) {
                         this.window.remove(0);

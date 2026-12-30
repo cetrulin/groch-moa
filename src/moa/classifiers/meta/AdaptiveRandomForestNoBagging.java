@@ -210,6 +210,7 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
         BasicClassificationPerformanceEvaluator classificationEvaluator = new BasicClassificationPerformanceEvaluator();
         this.subspaceSize = this.mFeaturesPerTreeSizeOption.getValue();
 
+        // Compute feature subspace size m from mFeaturesModeOption and mFeaturesPerTreeSizeOption (negative % means 100% - |m|).
         int n = instance.numAttributes() - 1;
         switch (this.mFeaturesModeOption.getChosenIndex()) {
             case AdaptiveRandomForestNoBagging.FEATURES_SQRT:
@@ -228,6 +229,7 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
                 break;
         }
 
+        // Resolve negative relative subspace sizes (n - |m|) and clamp m to [1, n].
         if (this.subspaceSize < 0) {
             this.subspaceSize = n + this.subspaceSize;
         }
@@ -317,6 +319,7 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
         }
 
         public void reset() {
+            // Promote the prepared background tree if a warning learner exists; otherwise reset in place.
             if (this.useBkgLearner && this.bkgLearner != null) {
                 this.classifier = this.bkgLearner.classifier;
                 this.driftDetectionMethod = this.bkgLearner.driftDetectionMethod;
@@ -341,6 +344,7 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
                 this.bkgLearner.classifier.trainOnInstance(instance);
             }
 
+            // Background trees do not spawn nested warning/drift detectors.
             if (this.useDriftDetector && !this.isBackgroundLearner) {
                 boolean correctlyClassifies = this.classifier.correctlyClassifies(instance);
                 if (this.useBkgLearner) {
@@ -349,6 +353,7 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
                         this.lastWarningOn = instancesSeen;
                         this.numberOfWarningsDetected++;
 
+                        // Spawn a fresh background tree and reset the active warning detector.
                         ARFHoeffdingTree bkgClassifier = (ARFHoeffdingTree) this.classifier.copy();
                         bkgClassifier.resetLearning();
 
@@ -372,6 +377,7 @@ public class AdaptiveRandomForestNoBagging extends AbstractClassifier
                     }
                 }
 
+                // Replace the active tree on confirmed drift.
                 this.driftDetectionMethod.input(correctlyClassifies ? 0 : 1);
                 if (this.driftDetectionMethod.getChange()) {
                     this.lastDriftOn = instancesSeen;

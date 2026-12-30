@@ -241,6 +241,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
 
             if (this.isBufferStoring) {
                 Instance copied = inst.copy();
+                // Trigger block training either on attribute-0 boundary changes (-T 1) or at fixed block size (-T 0).
                 if (this.blocksModeOption.getValue() != 0) {
                     if (copied.value(0) != this.firstAttrBoundaryValue) {
                         if (!this.samoaBlockBuffer.isEmpty()) {
@@ -328,6 +329,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             }
         }
 
+        // Merge all per-class prototype sets into a single candidate training dataset.
         Instances combinedPrototypes = new Instances(this.wekaHeader, 0);
         for (Instances clsSet : perClassPrototypes) {
             for (int j = 0; j < clsSet.numInstances(); j++) {
@@ -380,6 +382,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             }
         }
 
+        // Train the base SVM on the edited prototype set and extract the updated Support Vectors.
         buildClassifier(combinedPrototypes);
         this.isClassificationEnabled = true;
 
@@ -398,6 +401,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
     }
 
     private void trainTopologies(List<List<Instance>> classBlocks) {
+        // Train one independent GNG topology per class block until its prototype budget is met.
         for (List<Instance> subset : classBlocks) {
             GNG gng = new GNG();
             gng.lambdaOption.setValue(this.lambdaOption.getValue());
@@ -408,6 +412,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             gng.NepsilonOption.setValue(this.NepsilonOption.getValue());
             gng.classAsAttributeOption.setValue(this.classAsAttributeOption.isSet());
 
+            // Determine GNG prototype budget as a percentage of |subset| (-P > 0) or a fixed count (-c).
             int targetCreated;
             if (this.stoppingModeOption.getValue() > 0.0) {
                 int percentTarget = (int) ((this.stoppingModeOption.getValue() * (double) subset.size()) / 100.0);
@@ -423,6 +428,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             gng.resetLearning();
             gng.setKeepReceivedPatterns(false);
 
+            // Feed class instances cyclically until targetCreated prototypes are inserted (or a single pass if degenerate).
             if (subset.size() == 1 || !hasAtLeastTwoDistinctVectors(subset)) {
                 for (Instance sample : subset) {
                     gng.trainOnInstanceImpl(toCanonicalGngInstance(sample));
