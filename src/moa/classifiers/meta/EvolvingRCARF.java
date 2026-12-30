@@ -1,7 +1,7 @@
 /*
  *    RecurringConceptsAdaptiveRandomForest.java
  * 
- *    @author Andres Leon Suarez Cetrulo (suarezcetrulo at gmail dot com)
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -93,7 +93,7 @@ import moa.classifiers.core.driftdetection.EvolvingChangeDetector;
  * <li>-q : Should use bkg learner? If disabled then reset tree immediately</li>
  * </ul>
  *
- * @author Andres Leon Suarez Cetrulo (suarezcetrulo at gmail dot com)
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class EvolvingRCARF extends AbstractClassifier implements MultiClassClassifier {

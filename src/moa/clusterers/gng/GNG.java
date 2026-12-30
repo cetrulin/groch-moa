@@ -1,7 +1,7 @@
 /*
  *    GNG.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -66,7 +66,7 @@ import moa.core.StringUtils;
  * <li>-b : Include class attribute as a feature in the topology.</li>
  * </ul>
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 2 $
  */
 public class GNG extends AbstractClusterer implements Cloneable {

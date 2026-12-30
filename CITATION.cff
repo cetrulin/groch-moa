@@ -7,12 +7,14 @@ repository-code: "https://github.com/cetrulin/groch-moa"
 authors:
   - family-names: "Suarez-Cetrulo"
     given-names: "Andres L."
+    email: "andres.suarez-cetrulo@ucd.ie"
 preferred-citation:
   type: article
   title: "A growing concept history of recurring classifiers for high-frequency data streams"
   authors:
     - family-names: "Suarez-Cetrulo"
       given-names: "Andres L."
+      email: "andres.suarez-cetrulo@ucd.ie"
   journal: "Neurocomputing"
   volume: 684
   pages: "133506"

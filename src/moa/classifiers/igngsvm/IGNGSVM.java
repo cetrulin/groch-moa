@@ -26,7 +26,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier{
 	private static final long serialVersionUID = 1L;
 
 	/**
-	 * @author Andres Leon Suarez Cetrulo
+	 * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
 	 * @info  incremental Growing Neural Gas Support Vector Machine
 	 **/	
 	

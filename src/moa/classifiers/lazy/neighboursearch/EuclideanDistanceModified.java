@@ -1,7 +1,7 @@
 /*
  *    EuclideanDistanceModified.java
  *
- *    @author Andres L. Suarez-Cetrulo
+ *    @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  *
  *    Licensed under the Apache License, Version 2.0 (the "License");
  *    you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ import com.yahoo.labs.samoa.instances.Instances;
  * class attribute in the distance calculation for joint feature-and-class
  * concept topology comparison.
  *
- * @author Andres L. Suarez-Cetrulo
+ * @author Andres L. Suarez-Cetrulo (andres dot suarez-cetrulo at ucd dot ie)
  * @version $Revision: 1 $
  */
 public class EuclideanDistanceModified extends EuclideanDistance {
