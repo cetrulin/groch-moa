@@ -330,7 +330,7 @@ public class RCARFWindowClassificationPerformanceEvaluator extends BasicClassifi
                         this.window.remove(0);
                     }
                 }
-                // Resize each tracked model's comparison window by one step increment per observed instance.
+                // Re-evaluate each tracked model's window size (grow, shrink, or keep) after every observed instance.
                 for (Entry<Integer, Integer> modelWindows : this.SizeWindows.entrySet()) {
                     if (this.resizingEnabled) {
                         updateWindowSize(modelWindows.getKey());

@@ -631,7 +631,7 @@ public class RCARF extends AbstractClassifier implements MultiClassClassifier, C
             if (this.useBkgLearner && this.bkgLearner != null) {
                 if (this.useRecurringLearner && conceptHistory != null) {
                     synchronized (conceptHistory) {
-                        // Close this slot's warning window across Concept History evaluators and archive the pre-warning snapshot.
+                        // Close this slot's warning window in CH evaluators and archive the pre-warning snapshot.
                         conceptHistory.modelsOnWarning.put(this.indexOriginal, false);
                         if (conceptHistory.historyList != null && !conceptHistory.historyList.isEmpty()) {
                             for (Concept oldModel : conceptHistory.historyList.values()) {

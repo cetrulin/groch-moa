@@ -412,7 +412,7 @@ public class IGNGSVM extends AbstractClassifier implements MultiClassClassifier,
             gng.NepsilonOption.setValue(this.NepsilonOption.getValue());
             gng.classAsAttributeOption.setValue(this.classAsAttributeOption.isSet());
 
-            // Determine GNG prototype budget as a percentage of |subset| (-P > 0) or a fixed count (-c).
+            // Determine GNG prototype budget as a percentage of |subset| (-Q > 0) or a fixed count (-c).
             int targetCreated;
             if (this.stoppingModeOption.getValue() > 0.0) {
                 int percentTarget = (int) ((this.stoppingModeOption.getValue() * (double) subset.size()) / 100.0);
